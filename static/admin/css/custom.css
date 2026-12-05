@@ -1,6 +1,7 @@
 /*
  * Muzira colours for the Django admin. Layout and components are Django's standard
- * ones; this file only sets brand variables (light and dark) and a few small additions.
+ * ones; this file only sets brand colours and a few small additions. The admin has
+ * no dark mode (see templates/admin/base_site.html).
  */
 html[data-theme="light"],
 :root {
@@ -33,44 +34,6 @@ html[data-theme="light"],
   --object-tools-hover-bg: #0b0b0b;
 
   --font-family-primary: Inter, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #1d2a23;
-    --breadcrumbs-fg: #a9b3ad;
-    --breadcrumbs-link-fg: #b8f5d0;
-    --breadcrumbs-bg: #16201a;
-    --link-fg: #8fe3b4;
-    --link-hover-color: #b8f5d0;
-    --link-selected-fg: #b8f5d0;
-    --selected-row: #12301f;
-    --message-success-bg: #0f4a2b;
-    --button-bg: #2a3a31;
-    --button-hover-bg: #34483c;
-    --default-button-bg: #1c7a4e;
-    --default-button-hover-bg: #23915d;
-    --object-tools-bg: #2a3a31;
-    --object-tools-hover-bg: #34483c;
-  }
-}
-
-html[data-theme="dark"] {
-  --primary: #1d2a23;
-  --breadcrumbs-fg: #a9b3ad;
-  --breadcrumbs-link-fg: #b8f5d0;
-  --breadcrumbs-bg: #16201a;
-  --link-fg: #8fe3b4;
-  --link-hover-color: #b8f5d0;
-  --link-selected-fg: #b8f5d0;
-  --selected-row: #12301f;
-  --message-success-bg: #0f4a2b;
-  --button-bg: #2a3a31;
-  --button-hover-bg: #34483c;
-  --default-button-bg: #1c7a4e;
-  --default-button-hover-bg: #23915d;
-  --object-tools-bg: #2a3a31;
-  --object-tools-hover-bg: #34483c;
 }
 
 /* Brand mark next to the site name */

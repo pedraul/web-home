@@ -529,3 +529,16 @@ class SiteSettingsAdminTests(TestCase):
         response = self.client.get("/dashboard/")
         self.assertContains(response, 'href="/admin/services/sitesettings/">Site settings')
         self.assertContains(response, 'href="/admin/">Admin panel')
+
+    def test_no_theme_toggle_or_dark_mode_anywhere_in_admin(self):
+        pages = ["/admin/", self.url, "/admin/services/page/add/", "/admin/password_change/"]
+        for url in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, "theme-toggle")
+                self.assertNotContains(response, "Toggle theme")
+                self.assertNotContains(response, "dark_mode.css")
+                self.assertNotContains(response, "admin/js/theme.js")
+        self.client.logout()
+        self.assertNotContains(self.client.get("/admin/login/"), "theme-toggle")

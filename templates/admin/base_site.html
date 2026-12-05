@@ -3,6 +3,9 @@
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
 
+{# No dark mode or theme switching in the admin. #}
+{% block dark-mode-vars %}{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'admin/css/custom.css' %}">
@@ -12,9 +15,6 @@
 <div id="site-name">
   <a href="{% url 'admin:index' %}" class="admin-brand"><span class="admin-brand-mark" aria-hidden="true">M</span>{{ site_header }}</a>
 </div>
-{% if user.is_anonymous %}
-  {% include "admin/color_theme_toggle.html" %}
-{% endif %}
 {% endblock %}
 
 {% block nav-global %}{% endblock %}

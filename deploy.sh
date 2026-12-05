@@ -68,6 +68,21 @@ wsgi_files=(/var/www/*_wsgi.py)
 if [ ${#wsgi_files[@]} -eq 1 ] && [ -e "${wsgi_files[0]}" ]; then
   touch "${wsgi_files[0]}"
   echo "Reloaded via ${wsgi_files[0]}"
+
+  # /var/www/name_pythonanywhere_com_wsgi.py -> name.pythonanywhere.com
+  domain="$(basename "${wsgi_files[0]}" _wsgi.py | tr _ .)"
+  echo "==> Checking https://$domain serves the admin's style files"
+  code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "https://$domain/static/admin/css/base.css" || true)"
+  if [ "$code" = "200" ]; then
+    echo "Static files OK"
+  else
+    echo
+    echo "WARNING: the admin's style files are not being served (HTTP $code), so the admin will look broken."
+    echo "Fix it on the PythonAnywhere Web tab, under 'Static files':"
+    echo "    URL /static/   ->   Directory $(pwd)/staticfiles"
+    echo "then press the green Reload button."
+    echo
+  fi
 else
   echo "Press the green Reload button on the PythonAnywhere Web tab."
 fi
