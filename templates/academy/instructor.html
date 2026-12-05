@@ -12,8 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
-  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=3" />
-  <link rel="stylesheet" href="{% static 'academy/css/instructor.css' %}?v=1" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=4" />
+  <link rel="stylesheet" href="{% static 'academy/css/instructor.css' %}?v=3" />
 </head>
 <body>
 <div class="app">
@@ -113,9 +113,9 @@
           </div>
         </div>
 
-        <div class="grid g-main mt">
+        <div class="grid g-main mt overview-bottom">
           <div class="card pad-0">
-            <div class="card-head"><div><h3>Your courses</h3><p class="sub">Performance at a glance</p></div><a class="link" href="#/courses">Manage courses</a></div>
+            <div class="card-head"><div><h3>Your courses</h3><p class="sub">Your busiest courses at a glance</p></div><a class="link" href="#/courses">Manage courses</a></div>
             <div class="table-wrap" style="margin-top:14px">
               <table class="tbl"><thead><tr><th>Course</th><th class="num">Learners</th><th>Completion</th><th class="num">Rating</th><th class="num">Earnings ({{ state.month|slice:":3" }})</th></tr></thead><tbody id="topCourses"></tbody></table>
             </div>
@@ -138,8 +138,8 @@
         </div>
         <div class="card pad-0">
           <div class="table-wrap">
-            <table class="tbl">
-              <thead><tr><th>Course</th><th>Status</th><th class="num">Lessons</th><th class="num">Learners</th><th>Completion</th><th class="num">Rating</th><th class="num">Price</th><th>Updated</th><th class="num">Actions</th></tr></thead>
+            <table class="tbl tbl-courses">
+              <thead><tr><th class="course-col">Course</th><th>Status</th><th class="num">Learners</th><th>Completion</th><th class="num">Rating</th><th class="num">Price</th><th class="col-updated">Updated</th><th class="num">Actions</th></tr></thead>
               <tbody id="courseRows"></tbody>
             </table>
           </div>
@@ -161,7 +161,7 @@
           <button class="step" data-step="2"><span class="n">2</span>Curriculum</button>
           <button class="step" data-step="3"><span class="n">3</span>Pricing &amp; settings</button>
         </div>
-        <div class="grid g-main">
+        <div class="grid g-main builder-grid" id="bdGrid">
           <div class="card" id="bdPanel">
             <!-- Step 1 -->
             <div data-pane="1">
@@ -342,7 +342,7 @@
 <div id="mz-config" hidden
   data-api="{% url 'academy:dashboard' %}api/"
   data-csv="{% url 'academy:teach_learners_csv' %}"></div>
-<script src="{% static 'academy/js/dashboard.js' %}?v=1"></script>
-<script src="{% static 'academy/js/instructor.js' %}?v=1"></script>
+<script src="{% static 'academy/js/dashboard.js' %}?v=2"></script>
+<script src="{% static 'academy/js/instructor.js' %}?v=3"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
-  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=3" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=4" />
 </head>
 <body>
 <div class="app">
@@ -258,7 +258,7 @@
   data-certificate="{% url 'academy:certificate' 'CODE' %}"
   data-verify="{% url 'academy:verify' 'CODE' %}"
   data-company="{{ site_settings.company_name }}"></div>
-<script src="{% static 'academy/js/dashboard.js' %}?v=1"></script>
+<script src="{% static 'academy/js/dashboard.js' %}?v=2"></script>
 <script src="{% static 'academy/js/student.js' %}?v=3"></script>
 </body>
 </html>

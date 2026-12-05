@@ -218,6 +218,7 @@ def build_teach_state(request, instructor, course_qs):
             "icon": c.icon, "g": [c.color_from, c.color_to], "cover": c.cover.url if c.cover else "",
             "lessons": len(lessons_of[c.id]), "private": c.is_private, "instructor": c.instructor.name,
             "certificate": c.has_certificate,
+            "inviteUrl": request.build_absolute_uri(reverse("academy:join", args=[c.invite_code])) if c.is_private and c.invite_code else "",
         })
 
     # New enrollments per week, last 12 weeks (weeks start on Monday)
@@ -523,6 +524,30 @@ def _sync_curriculum(course, sections_data):
     course.sections.exclude(id__in=keep_sections).delete()
     Lesson.objects.filter(section__course=course, kind=Lesson.QUIZ).update(pass_mark=course.pass_mark)
     return created
+
+
+@teach_api
+@require_POST
+def api_course_unpublish(request, pk):
+    """Hide a course from the catalogue; enrolled learners keep their access."""
+    course = get_object_or_404(request.teach_courses, pk=pk)
+    course.is_published = False
+    course.save()
+    return _ok(request)
+
+
+@teach_api
+@require_POST
+def api_course_delete(request, pk):
+    course = get_object_or_404(request.teach_courses, pk=pk)
+    if course.enrollments.exists():
+        return _error("Learners are enrolled in this course (or waiting for a payment). Move it to drafts instead.")
+    for resource in LessonResource.objects.filter(lesson__section__course=course):
+        resource.file.delete(save=False)
+    if course.cover:
+        course.cover.delete(save=False)
+    course.delete()
+    return _ok(request)
 
 
 @teach_api

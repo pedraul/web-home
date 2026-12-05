@@ -165,6 +165,22 @@ class BuilderTests(TeachTestCase):
         with Image.open(course.cover.path) as img:
             self.assertEqual(max(img.size), 1280)
 
+    def test_move_to_drafts_and_delete(self):
+        course = Course.objects.get(pk=self.save(full_course(status="published")).json()["course"]["id"])
+        self.post(f"/courses/api/teach/courses/{course.pk}/unpublish/")
+        course.refresh_from_db()
+        self.assertFalse(course.is_published)
+        # A course with learners (or a payment waiting) can't be deleted
+        Enrollment.objects.create(user=self.student(), course=course, status=Enrollment.PENDING, payment_reference="MP1")
+        response = self.post(f"/courses/api/teach/courses/{course.pk}/delete/")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("drafts", response.json()["error"])
+        course.enrollments.all().delete()
+        data = self.post(f"/courses/api/teach/courses/{course.pk}/delete/").json()
+        self.assertFalse(Course.objects.filter(pk=course.pk).exists())
+        self.assertFalse(Lesson.objects.filter(section__course_id=course.pk).exists())
+        self.assertNotIn(course.pk, [c["id"] for c in data["state"]["courses"]])
+
     def test_publish_from_the_course_list(self):
         course = Course.objects.create(title="Hi", category="Data", instructor=Instructor.objects.first(), description="x", is_published=False)
         self.assertEqual(self.post(f"/courses/api/teach/courses/{course.pk}/publish/").status_code, 400)

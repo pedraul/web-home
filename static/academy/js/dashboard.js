@@ -68,6 +68,9 @@
     home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     reply: '<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
     // Course icons added for the digital skills and programming catalogue
     terminal: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
     braces: '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>',
@@ -196,6 +199,31 @@
     return dlg;
   }
   const closeDialog = () => dlg.open && dlg.close();
+
+  /* ---------- File drop on upload areas ---------- */
+  // The file input inside a .dropzone is hidden, so dropped files are handed to it here.
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); // never let the browser open a dropped file and leave the page
+    const zone = e.target.closest && e.target.closest('.dropzone');
+    document.querySelectorAll('.dropzone.over').forEach((z) => { if (z !== zone) z.classList.remove('over'); });
+    if (zone) { zone.classList.add('over'); e.dataTransfer.dropEffect = 'copy'; } else e.dataTransfer.dropEffect = 'none';
+  });
+  document.addEventListener('dragleave', (e) => {
+    const zone = e.target.closest && e.target.closest('.dropzone');
+    if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('over');
+  });
+  document.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    const zone = e.target.closest && e.target.closest('.dropzone');
+    document.querySelectorAll('.dropzone.over').forEach((z) => z.classList.remove('over'));
+    const input = zone && zone.querySelector('input[type=file]');
+    if (!input || !e.dataTransfer.files.length) return;
+    input.files = e.dataTransfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   /* ---------- Chart table toggles ---------- */
   document.addEventListener('click', (e) => {

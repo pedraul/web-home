@@ -125,12 +125,13 @@
       return i.href ? `<a class="attn" href="${esc(i.href)}">${inner}</a>` : `<button class="attn" data-go="${esc(i.go)}">${inner}</button>`;
     }).join('') : `<div class="empty">${ic('checkc')}<b>All caught up</b>Nothing is waiting on you.</div>`;
 
-    $('#topCourses').innerHTML = pub.map((c) => `<tr class="clickable" data-go="analytics/${c.id}">
+    const top = [...pub].sort((a, b) => b.learners - a.learners || a.title.localeCompare(b.title)).slice(0, 6);
+    $('#topCourses').innerHTML = top.map((c) => `<tr class="clickable" data-go="analytics/${c.id}">
       <td><div class="cell-main">${thumb(c, 'sm')}<span><b>${esc(c.title)}</b><small>${esc(c.cat)} · ${esc(c.level)}</small></span></div></td>
       <td class="num">${fmt(c.learners)}</td>
       <td style="min-width:150px"><div class="meter-row">${meter(c.completion, 'thin')}<span class="pct">${c.completion}%</span></div></td>
-      <td class="num"><span class="stars">${ic('star')}${c.rating ?? '—'}</span></td>
-      <td class="num">${c.price ? 'RWF ' + fmt(c.earnings) : '<span class="muted">Free course</span>'}</td></tr>`).join('')
+      <td class="num">${c.rating ? `<span class="stars">${ic('star')}${c.rating}</span>` : '<span class="muted">—</span>'}</td>
+      <td class="num nowrap">${c.price ? 'RWF ' + fmt(c.earnings) : '<span class="muted">Free</span>'}</td></tr>`).join('')
       || `<tr><td colspan="5"><div class="empty">${ic('book')}<b>No published courses yet</b>Create a course and publish it to see its results here.</div></td></tr>`;
 
     $('#feed').innerHTML = S.feed.length ? S.feed.map((f) => `<div class="feed-row">${avatar(f.who, 'sm')}<div><span><b>${esc(f.who)}</b> ${esc(f.verb)} <b>${esc(f.object)}</b></span><small>${esc([f.course, f.when].filter(Boolean).join(' · '))}</small></div></div>`).join('')
@@ -149,18 +150,20 @@
   function renderCourses() {
     const list = COURSES.filter((c) => courseFilter === 'all' || c.status === courseFilter);
     $('#courseRows').innerHTML = list.map((c) => `<tr>
-      <td><div class="cell-main">${thumb(c, 'sm')}<span><b>${esc(c.title)}</b><small>${esc(c.cat)} · ${esc(c.level)}${S.me.owner ? ' · ' + esc(c.instructor) : ''}</small></span></div></td>
+      <td class="course-col"><div class="cell-main">${thumb(c, 'sm')}<span><b>${esc(c.title)}</b><small>${esc(c.cat)} · ${esc(c.level)} · ${plural(c.lessons, 'lesson')}</small>${S.me.owner ? `<small class="cell-sub">${ic('user')}${esc(c.instructor)}</small>` : ''}</span></div></td>
       <td>${c.status === 'published' ? `<span class="badge good">${ic('checkc')}Published</span>` : `<span class="badge neutral">${ic('edit')}Draft</span>`}${c.private ? ` <span class="badge neutral" title="Only invited learners can join">${ic('lock')}Private</span>` : ''}</td>
-      <td class="num">${c.lessons}</td>
       <td class="num">${c.learners ? fmt(c.learners) : '—'}</td>
       <td style="min-width:140px">${c.status === 'published' ? `<div class="meter-row">${meter(c.completion, 'thin')}<span class="pct">${c.completion}%</span></div>` : '<span class="muted">—</span>'}</td>
       <td class="num">${c.rating ? `<span class="stars">${ic('star')}${c.rating}</span>` : '<span class="muted">—</span>'}</td>
       <td class="num nowrap">${esc(rwf(c.price))}</td>
-      <td class="nowrap muted">${fmtDate(c.updated)}</td>
+      <td class="nowrap muted col-updated">${fmtDate(c.updated)}</td>
       <td class="num nowrap">
-        <a class="btn btn-ghost btn-xs" href="#/builder/${c.id}">${ic('edit')}Edit</a>
-        ${c.status === 'published' ? `<a class="btn btn-ghost btn-xs" href="#/analytics/${c.id}">${ic('chart')}Results</a>` : `<button class="btn btn-primary btn-xs" data-publish="${c.id}">${ic('send')}Publish</button>`}
-      </td></tr>`).join('') || `<tr><td colspan="9"><div class="empty">${ic('book')}<b>No courses here</b>${COURSES.length ? 'Try another filter.' : 'Create your first course to get started.'}</div></td></tr>`;
+        <span class="row-actions">
+          <a class="btn btn-ghost btn-xs" href="#/builder/${c.id}">${ic('edit')}Edit</a>
+          ${c.status === 'published' ? `<a class="btn btn-ghost btn-xs" href="#/analytics/${c.id}">${ic('chart')}Results</a>` : `<button class="btn btn-primary btn-xs" data-publish="${c.id}">${ic('send')}Publish</button>`}
+          <button class="btn btn-ghost btn-xs icon-only" data-manage-course="${c.id}" aria-label="More actions for ${esc(c.title)}" title="More actions">${ic('more')}</button>
+        </span>
+      </td></tr>`).join('') || `<tr><td colspan="8"><div class="empty">${ic('book')}<b>No courses here</b>${COURSES.length ? 'Try another filter.' : 'Create your first course to get started.'}</div></td></tr>`;
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-publish]'); if (!b) return;
@@ -170,6 +173,56 @@
     say(`“${c.title}” is now live in the catalogue`);
     renderCourses();
   });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-manage-course]'); if (b) openCourseMenu(byId(b.dataset.manageCourse));
+  });
+  function openCourseMenu(c) {
+    const live = c.status === 'published';
+    const item = (attrs, icon, title, note, cls = '') => `<button class="manage-item ${cls}" type="button" ${attrs}>${ic(icon)}<span><b>${title}</b><small>${note}</small></span></button>`;
+    MZ.openDialog(`<h3>${esc(c.title)}</h3>
+      <p class="dlg-sub">${live ? 'Published' : 'Draft'}${c.private ? ' · Private' : ''} · ${plural(c.learners, 'learner')}</p>
+      <div class="manage-list">
+        <a class="manage-item" href="#/builder/${c.id}" data-close>${ic('edit')}<span><b>Edit course</b><small>Basics, curriculum, pricing and settings</small></span></a>
+        ${live ? `<a class="manage-item" href="#/analytics/${c.id}" data-close>${ic('chart')}<span><b>View results</b><small>Drop-off, quiz results and completion</small></span></a>` : ''}
+        ${live ? item('data-manage="unpublish"', 'eye', 'Move to drafts', 'Hide it from the catalogue. Enrolled learners keep their access.')
+               : item('data-manage="publish"', 'send', 'Publish', 'Show it in the catalogue so learners can enroll.')}
+        ${c.private && c.inviteUrl ? item('data-manage="invite"', 'copy', 'Copy invite link', 'Only people with this link can join.') : ''}
+        ${item('data-manage="delete"', 'trash', 'Delete course', c.learners ? 'Not possible while learners are enrolled — move it to drafts instead.' : 'Removes the course and all its lessons for good.', 'danger')}
+      </div>
+      <p class="small hidden" id="cmErr" style="color:var(--bad);margin-top:12px"></p>`, { noFocus: true });
+    const dlg = MZ.dialog;
+    dlg.querySelectorAll('[data-manage]').forEach((btn) => btn.addEventListener('click', async () => {
+      const action = btn.dataset.manage;
+      if (action === 'invite') {
+        const done = () => { btn.querySelector('b').textContent = 'Invite link copied'; };
+        if (navigator.clipboard) navigator.clipboard.writeText(c.inviteUrl).then(done, () => window.prompt('Copy the invite link:', c.inviteUrl));
+        else window.prompt('Copy the invite link:', c.inviteUrl);
+        return;
+      }
+      if (action === 'delete') {
+        if (c.learners) return showErr('#cmErr', 'Learners are enrolled in this course. Move it to drafts instead.');
+        return confirmDelete(c);
+      }
+      const data = await busy(btn, () => api(`teach/courses/${c.id}/${action}/`, { method: 'POST' }), (m) => showErr('#cmErr', m));
+      if (!data) return;
+      MZ.closeDialog();
+      say(action === 'publish' ? `“${c.title}” is now live in the catalogue` : `“${c.title}” moved to drafts`);
+      renderCourses();
+    }));
+  }
+  function confirmDelete(c) {
+    MZ.openDialog(`<h3>Delete “${esc(c.title)}”?</h3>
+      <p class="dlg-sub">The course, its sections, lessons, quiz questions and downloads are removed for good. This can’t be undone.</p>
+      <p class="small hidden" id="cdErr" style="color:var(--bad)"></p>
+      <div class="dlg-actions"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-danger" id="cdYes">${ic('trash')}Delete course</button></div>`, { noFocus: true });
+    $('#cdYes').addEventListener('click', async () => {
+      const data = await busy($('#cdYes'), () => api(`teach/courses/${c.id}/delete/`, { method: 'POST' }), (m) => showErr('#cdErr', m));
+      if (!data) return;
+      MZ.closeDialog();
+      say(`“${c.title}” was deleted`);
+      if (location.hash.startsWith('#/builder')) MZ.go('courses'); else renderCourses();
+    });
+  }
 
   /* ================= COURSE BUILDER ================= */
   let bd = null, step = 1, coverFile = null, coverPreview = '', dirty = false;
@@ -212,6 +265,7 @@
       s.classList.toggle('ok', n < step);
       s.querySelector('.n').innerHTML = n < step ? ic('check') : n;
     });
+    $('#bdGrid').classList.toggle('wide', step === 2); // the curriculum needs the room
     $('#bdBack').style.visibility = step === 1 ? 'hidden' : 'visible';
     $('#bdNext').classList.toggle('hidden', step === 3);
     $('#priceRow').classList.toggle('hidden', bd.pricing === 'free');
@@ -262,24 +316,39 @@
     $('#coverZone div').innerHTML = `<b class="ink">${esc(f.name)}</b> selected`;
     refreshBuilderSide();
   });
+  const MOVE_HINT = 'Drag to move, or use the up and down arrow keys';
+  const menuItem = (act, icon, label, disabled = false, cls = '') =>
+    `<button class="dd-item ${cls}" type="button" data-act="${act}" ${disabled ? 'disabled' : ''}>${ic(icon)}<span>${label}</span></button>`;
+  const rowMenu = (label, items) => `<div class="dd row-menu"><button type="button" data-dd aria-label="${esc(label)}" title="More actions">${ic('more')}</button><div class="dd-menu narrow">${items}</div></div>`;
   function renderSections() {
+    const lastSection = bd.sections.length - 1;
     $('#secList').innerHTML = bd.sections.map((s, si) => `
       <div class="sec-block" data-si="${si}">
-        <div class="sec-top">${ic('grip', 'grip')}<span class="label">Section ${si + 1}</span>
+        <div class="sec-top">
+          <button class="grip" type="button" data-grip aria-label="Move section ${si + 1}. ${MOVE_HINT}" title="${MOVE_HINT}">${ic('grip')}</button>
+          <span class="label">Section ${si + 1}</span>
           <input class="input" data-f="stitle" maxlength="120" value="${esc(s.title)}" placeholder="Section title, e.g. Getting started" aria-label="Section ${si + 1} title" />
           <span class="muted small nowrap hide-sm">${plural(s.lessons.length, 'lesson')}</span>
-          <button class="icon-del" data-del-sec="${si}" aria-label="Delete section ${si + 1}">${ic('trash')}</button>
+          ${rowMenu(`Section ${si + 1} actions`, menuItem('sec-up', 'up', 'Move section up', si === 0) + menuItem('sec-down', 'down', 'Move section down', si === lastSection)
+            + '<div class="dd-sep"></div>' + menuItem('sec-del', 'trash', 'Delete section', false, 'danger'))}
         </div>
-        ${s.lessons.map((l, li) => `
+        ${s.lessons.length ? '<div class="lhead" aria-hidden="true"><span></span><span>Type</span><span>Title</span><span>Length</span><span>Content</span><span></span></div>' : '<p class="sec-empty">No lessons yet. Add one below.</p>'}
+        ${s.lessons.map((l, li) => {
+          const first = si === 0 && li === 0, last = si === lastSection && li === s.lessons.length - 1;
+          const name = l.title || 'lesson ' + (li + 1);
+          return `
           <div class="lrow" data-li="${li}">
-            ${ic('grip', 'grip')}
+            <button class="grip" type="button" data-grip aria-label="Move ${esc(name)}. ${MOVE_HINT}" title="${MOVE_HINT}">${ic('grip')}</button>
             <select class="input type" data-f="ltype" aria-label="Lesson type">${Object.keys(TYPE_LABEL).map((t) => `<option value="${t}" ${t === l.type ? 'selected' : ''}>${TYPE_LABEL[t]}</option>`).join('')}</select>
             <input class="input" data-f="ltitle" maxlength="160" value="${esc(l.title)}" placeholder="${l.type === 'quiz' ? 'Quiz title' : l.type === 'assignment' ? 'Assignment title' : 'Lesson title'}" aria-label="Lesson title" />
-            <input class="input dur" data-f="ldur" type="number" min="1" value="${l.dur}" aria-label="Duration in minutes" title="Minutes" />
-            <button class="btn btn-ghost btn-sm content-btn ${l.ready ? 'ready' : ''}" type="button" data-content="${li}" title="${esc(l.id ? (l.note || 'Edit content') : 'Saves the draft, then opens the content editor')}"><span class="dot"></span><span class="lbl">Content</span></button>
-            <button class="icon-del" data-del-les="${li}" aria-label="Delete lesson">${ic('trash')}</button>
-          </div>`).join('')}
+            <label class="dur"><input class="input" data-f="ldur" type="number" min="1" max="600" value="${l.dur}" aria-label="Length in minutes" /><span aria-hidden="true">min</span></label>
+            <button class="btn btn-ghost btn-sm content-btn ${l.ready ? 'ready' : ''}" type="button" data-content="${li}" title="${esc(l.id ? (l.note || '') : 'Saves the draft first')}">${l.ready ? ic('checkc') : '<span class="dot" aria-hidden="true"></span>'}<span class="lbl">${l.ready ? 'Edit content' : 'Add content'}</span></button>
+            ${rowMenu(`Actions for ${name}`, menuItem('les-up', 'up', 'Move up', first) + menuItem('les-down', 'down', 'Move down', last)
+              + '<div class="dd-sep"></div>' + menuItem('les-del', 'trash', 'Delete lesson', false, 'danger'))}
+          </div>`;
+        }).join('')}
         <div class="sec-foot">
+          <span class="sec-foot-label">Add</span>
           <button class="btn btn-ghost btn-sm" data-add-les="video">${ic('video')}Video</button>
           <button class="btn btn-ghost btn-sm" data-add-les="reading">${ic('file')}Reading</button>
           <button class="btn btn-ghost btn-sm" data-add-les="quiz">${ic('quiz')}Quiz</button>
@@ -288,38 +357,141 @@
       </div>`).join('');
   }
   const STARTED = 'Learners have already started this course. Deleting removes their progress, quiz results and submissions for it when you save. Delete it?';
+  // Moves a lesson one step, crossing into the next or previous section at the ends. Returns its new place.
+  function moveLesson(si, li, dir) {
+    const from = bd.sections[si].lessons;
+    let toSi = si, toLi = li + dir;
+    if (toLi < 0) { if (si === 0) return null; toSi = si - 1; toLi = bd.sections[toSi].lessons.length; }
+    else if (toLi > from.length - 1 && dir > 0) { if (si === bd.sections.length - 1) return null; toSi = si + 1; toLi = 0; }
+    const [lesson] = from.splice(li, 1);
+    bd.sections[toSi].lessons.splice(toLi, 0, lesson);
+    return [toSi, toLi];
+  }
+  function moveSection(si, dir) {
+    const to = si + dir;
+    if (to < 0 || to >= bd.sections.length) return null;
+    const [section] = bd.sections.splice(si, 1);
+    bd.sections.splice(to, 0, section);
+    return to;
+  }
+  function changed() { dirty = true; renderSections(); refreshBuilderSide(); }
+  function focusGrip(si, li) {
+    const block = $('#secList').querySelector(`[data-si="${si}"]`);
+    const grip = li == null ? block && block.querySelector('.sec-top [data-grip]') : block && block.querySelector(`[data-li="${li}"] [data-grip]`);
+    if (grip) grip.focus();
+  }
   $('#secList').addEventListener('click', async (e) => {
     const si = e.target.closest('[data-si]'); if (!si) return;
     const sIdx = +si.dataset.si, sec = bd.sections[sIdx];
-    const add = e.target.closest('[data-add-les]'), dl = e.target.closest('[data-del-les]'), ds = e.target.closest('[data-del-sec]');
-    const content = e.target.closest('[data-content]');
+    const row = e.target.closest('[data-li]'), lIdx = row ? +row.dataset.li : null;
+    const add = e.target.closest('[data-add-les]'), act = e.target.closest('[data-act]'), content = e.target.closest('[data-content]');
     if (add) {
       const type = add.dataset.addLes;
       sec.lessons.push({ id: null, type, title: '', dur: type === 'video' ? 10 : type === 'reading' ? 5 : 15 });
-      renderSections();
+      changed();
       const rows = $('#secList').querySelectorAll(`[data-si="${sIdx}"] [data-f="ltitle"]`);
       rows[rows.length - 1].focus();
-    } else if (dl) {
-      const lesson = sec.lessons[+dl.dataset.delLes];
-      if (bd.learners && lesson.id && !confirm(STARTED)) return;
-      sec.lessons.splice(+dl.dataset.delLes, 1); renderSections();
-    } else if (ds) {
-      if (bd.sections.length === 1) return say('A course needs at least one section', false);
-      if (bd.learners && sec.lessons.some((l) => l.id) && !confirm(STARTED)) return;
-      bd.sections.splice(+ds.dataset.delSec, 1); renderSections();
+    } else if (act) {
+      const a = act.dataset.act;
+      if (a === 'les-up' || a === 'les-down') { if (moveLesson(sIdx, lIdx, a === 'les-up' ? -1 : 1)) changed(); }
+      else if (a === 'sec-up' || a === 'sec-down') { if (moveSection(sIdx, a === 'sec-up' ? -1 : 1) != null) changed(); }
+      else if (a === 'les-del') {
+        if (bd.learners && sec.lessons[lIdx].id && !confirm(STARTED)) return;
+        sec.lessons.splice(lIdx, 1); changed();
+      } else if (a === 'sec-del') {
+        if (bd.sections.length === 1) return say('A course needs at least one section', false);
+        if (bd.learners && sec.lessons.some((l) => l.id) && !confirm(STARTED)) return;
+        bd.sections.splice(sIdx, 1); changed();
+      }
     } else if (content) {
-      const lIdx = +content.dataset.content;
-      if (!bd.sections[sIdx].lessons[lIdx].id || dirty) {
+      const lesson = sec.lessons[lIdx];
+      if (!lesson.id || dirty) {
         const ok = await saveBuilder('draft', { quiet: true }); // the lesson must exist before it gets content
         if (!ok) return;
       }
-      const lesson = bd.sections[sIdx] && bd.sections[sIdx].lessons[lIdx];
-      if (lesson && lesson.id) openContent(lesson.id);
-      return;
-    } else return;
-    dirty = true;
-    refreshBuilderSide();
+      const saved = bd.sections[sIdx] && bd.sections[sIdx].lessons[lIdx];
+      if (saved && saved.id) openContent(saved.id);
+    }
   });
+  // Arrow keys on a handle move the section or lesson
+  $('#secList').addEventListener('keydown', (e) => {
+    const grip = e.target.closest('[data-grip]');
+    if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowUp' ? -1 : 1, sIdx = +grip.closest('[data-si]').dataset.si, row = grip.closest('[data-li]');
+    if (row) { const to = moveLesson(sIdx, +row.dataset.li, dir); if (to) { changed(); focusGrip(...to); } }
+    else { const to = moveSection(sIdx, dir); if (to != null) { changed(); focusGrip(to); } }
+  });
+  // Drag and drop with the handles (mouse and pen)
+  let dragging = null;
+  $('#secList').addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('[data-grip]');
+    if (!grip || e.pointerType === 'touch') return;
+    (grip.closest('.lrow') || grip.closest('.sec-block')).draggable = true;
+  });
+  document.addEventListener('pointerup', () => { if (!dragging) $('#secList').querySelectorAll('[draggable="true"]').forEach((el) => { el.draggable = false; }); });
+  $('#secList').addEventListener('dragstart', (e) => {
+    const el = e.target;
+    if (!el.classList || !el.draggable) return;
+    const si = +el.closest('[data-si]').dataset.si;
+    dragging = el.classList.contains('lrow') ? { kind: 'lesson', si, li: +el.dataset.li } : { kind: 'section', si };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');
+    requestAnimationFrame(() => el.classList.add('dragging'));
+  });
+  function dropTarget(e) {
+    const block = e.target.closest && e.target.closest('.sec-block');
+    if (!block || !dragging) return null;
+    const si = +block.dataset.si;
+    if (dragging.kind === 'section') {
+      const r = block.getBoundingClientRect();
+      return { el: block, si, after: e.clientY > r.top + r.height / 2 };
+    }
+    const row = e.target.closest('.lrow');
+    if (row) { const r = row.getBoundingClientRect(); return { el: row, si, li: +row.dataset.li, after: e.clientY > r.top + r.height / 2 }; }
+    const atEnd = !!e.target.closest('.sec-foot');
+    return { el: block, si, li: atEnd ? bd.sections[si].lessons.length : 0, after: false, into: true };
+  }
+  function clearMarks() { $('#secList').querySelectorAll('.drop-before, .drop-after, .drop-into').forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-into')); }
+  $('#secList').addEventListener('dragover', (e) => {
+    const t = dropTarget(e); if (!t) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearMarks();
+    t.el.classList.add(t.into ? 'drop-into' : t.after ? 'drop-after' : 'drop-before');
+  });
+  $('#secList').addEventListener('drop', (e) => {
+    const t = dropTarget(e); if (!t) return;
+    e.preventDefault();
+    if (dragging.kind === 'section') {
+      let to = t.si + (t.after ? 1 : 0);
+      if (dragging.si < to) to -= 1;
+      const [section] = bd.sections.splice(dragging.si, 1);
+      bd.sections.splice(to, 0, section);
+    } else {
+      let to = t.li + (t.after ? 1 : 0);
+      if (dragging.si === t.si && dragging.li < to) to -= 1;
+      const [lesson] = bd.sections[dragging.si].lessons.splice(dragging.li, 1);
+      bd.sections[t.si].lessons.splice(to, 0, lesson);
+    }
+    dragging = null;
+    changed();
+  });
+  $('#secList').addEventListener('dragend', () => {
+    dragging = null;
+    clearMarks();
+    $('#secList').querySelectorAll('.dragging, [draggable="true"]').forEach((el) => { el.classList.remove('dragging'); el.draggable = false; });
+  });
+  // Leaving the builder with unsaved changes asks first
+  const inBuilder = () => location.hash.startsWith('#/builder');
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#/"], [data-go]');
+    if (!link || !dirty || !inBuilder() || link.closest('#bdPanel') || link.closest('dialog')) return;
+    if (confirm('You have unsaved changes in this course. Leave without saving them?')) { dirty = false; return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('beforeunload', (e) => { if (dirty && inBuilder()) { e.preventDefault(); e.returnValue = ''; } });
   $('#addSection').addEventListener('click', () => {
     bd.sections.push({ id: null, title: '', lessons: [{ id: null, type: 'video', title: '', dur: 10 }] });
     dirty = true;
