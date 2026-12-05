@@ -165,6 +165,50 @@ class BuilderTests(TeachTestCase):
         with Image.open(course.cover.path) as img:
             self.assertEqual(max(img.size), 1280)
 
+    def test_new_course_reaches_students(self):
+        learner = self.student()
+        draft = self.save(full_course(title="Flutter for Beginners")).json()["course"]
+        course = Course.objects.get(pk=draft["id"])
+        # A draft is invisible to students and nobody is told about it
+        self.client.force_login(learner)
+        self.assertNotIn(course.pk, [c["id"] for c in self.client.get("/courses/api/state/").json()["courses"]])
+        self.assertFalse(Notification.objects.filter(user=learner, key=f"new-course-{course.pk}").exists())
+        # Publishing shows it as new and notifies each student once
+        self.client.force_login(self.staff)
+        self.save(full_course(title="Flutter for Beginners", status="published"), pk=course.pk)
+        course.refresh_from_db()
+        self.assertIsNotNone(course.published_at)
+        self.save(full_course(title="Flutter for Beginners", status="published"), pk=course.pk)
+        notes = Notification.objects.filter(key=f"new-course-{course.pk}")
+        self.assertEqual(list(notes.values_list("user__email", flat=True)), [learner.email])  # staff aren't notified
+        self.assertEqual(notes.get().link, f"browse/{course.pk}")
+        self.client.force_login(learner)
+        state = self.client.get("/courses/api/state/").json()
+        new = next(c for c in state["courses"] if c["id"] == course.pk)
+        self.assertTrue(new["isNew"])
+        self.assertFalse(next(c for c in state["courses"] if c["title"] == "Git & GitHub for Beginners")["isNew"])
+
+    def test_private_course_publishes_quietly_and_list_publish_notifies(self):
+        learner = self.student()
+        private = self.save(full_course(title="Private class", status="published", private=True)).json()["course"]
+        self.assertFalse(Notification.objects.filter(user=learner, key=f"new-course-{private['id']}").exists())
+        draft = self.save(full_course(title="Public class")).json()["course"]
+        self.post(f"/courses/api/teach/courses/{draft['id']}/publish/")
+        self.assertTrue(Notification.objects.filter(user=learner, key=f"new-course-{draft['id']}").exists())
+
+    def test_publishing_in_the_admin_notifies(self):
+        learner = self.student()
+        course = Course.objects.create(title="Admin made", category="Data", instructor=Instructor.objects.first(), description="x", is_published=False)
+        self.staff.is_superuser = True
+        self.staff.save()
+        self.client.post("/admin/academy/course/", {
+            "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "1", "form-0-id": course.pk,
+            "form-0-is_published": "on", "form-0-display_order": "5", "_save": "Save",
+        })
+        course.refresh_from_db()
+        self.assertTrue(course.is_published)
+        self.assertTrue(Notification.objects.filter(user=learner, key=f"new-course-{course.pk}").exists())
+
     def test_move_to_drafts_and_delete(self):
         course = Course.objects.get(pk=self.save(full_course(status="published")).json()["course"]["id"])
         self.post(f"/courses/api/teach/courses/{course.pk}/unpublish/")

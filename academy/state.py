@@ -118,6 +118,8 @@ def build_state(user, invited=()):
             "desc": c.description, "sections": sections_of[c.id],
             "cover": c.cover.url if c.cover else "", "certificate": c.has_certificate, "qa": c.allow_questions,
             "lang": c.language,
+            "isNew": bool(c.published_at and c.published_at >= timezone.now() - timedelta(days=30)),
+            "published": c.published_at.isoformat() if c.published_at else "",
         })
 
     # Progress, tasks and certificates for active enrollments

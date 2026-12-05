@@ -21,7 +21,7 @@ from services.context_processors import get_site_settings
 
 from .access import teaching_scope
 from .forms import ALLOWED_UPLOADS, MAX_UPLOAD_MB
-from .learning import notify, notify_new_lesson, progress_index
+from .learning import notify, notify_new_course, notify_new_lesson, progress_index
 from .models import (
     CATEGORIES, CATEGORY_STYLE, LANGUAGES, LEVELS, Announcement, Certificate, Course, CourseRating, Enrollment,
     Instructor, Lesson, LessonCompletion, LessonQuestion, LessonResource, Notification, Question, QuizAttempt,
@@ -472,6 +472,8 @@ def api_course_save(request, pk=None):
     if was_published:
         for lesson in new_lessons:
             notify_new_lesson(lesson)
+    elif publish:
+        notify_new_course(course)
     course.refresh_from_db()
     return _ok(request, course=course_detail(request, course))
 
@@ -558,8 +560,11 @@ def api_course_publish(request, pk):
     problems = publish_problems(course.title, course.description, titled, course.price == 0, course.price)
     if problems:
         return _error("Before publishing: " + ", ".join(problems) + ".")
+    was_published = course.is_published
     course.is_published = True
     course.save()
+    if not was_published:
+        notify_new_course(course)
     return _ok(request)
 
 

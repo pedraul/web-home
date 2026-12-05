@@ -12,8 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
-  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=4" />
-  <link rel="stylesheet" href="{% static 'academy/css/instructor.css' %}?v=3" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=5" />
+  <link rel="stylesheet" href="{% static 'academy/css/instructor.css' %}?v=4" />
 </head>
 <body>
 <div class="app">
@@ -150,12 +150,13 @@
       <section class="view" data-view="builder" data-title="Course Builder">
         <div class="crumbs"><a href="#/courses">My Courses</a><svg class="ic"><use href="#ic-chevr"/></svg><span id="bdCrumb">New course</span></div>
         <div class="page-head">
-          <div><h1 id="bdHeading">Create a new course</h1><p>Set up the basics, build your curriculum, then choose pricing and publish.</p></div>
+          <div><h1 id="bdHeading">Create a new course</h1><p>Set up the basics, build your curriculum, then choose pricing and publish.</p><p class="bd-status" id="bdStatus"></p></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn btn-ghost" id="bdSave"><svg class="ic"><use href="#ic-file"/></svg>Save draft</button>
             <button class="btn btn-primary" id="bdPublish"><svg class="ic"><use href="#ic-send"/></svg>Publish course</button>
           </div>
         </div>
+        <div class="bd-alert hidden" id="bdAlert" role="alert"></div>
         <div class="steps" id="bdSteps" role="tablist">
           <button class="step on" data-step="1"><span class="n">1</span>Basics</button>
           <button class="step" data-step="2"><span class="n">2</span>Curriculum</button>
@@ -343,6 +344,6 @@
   data-api="{% url 'academy:dashboard' %}api/"
   data-csv="{% url 'academy:teach_learners_csv' %}"></div>
 <script src="{% static 'academy/js/dashboard.js' %}?v=2"></script>
-<script src="{% static 'academy/js/instructor.js' %}?v=3"></script>
+<script src="{% static 'academy/js/instructor.js' %}?v=4"></script>
 </body>
 </html>

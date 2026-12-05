@@ -151,7 +151,7 @@
     const list = COURSES.filter((c) => courseFilter === 'all' || c.status === courseFilter);
     $('#courseRows').innerHTML = list.map((c) => `<tr>
       <td class="course-col"><div class="cell-main">${thumb(c, 'sm')}<span><b>${esc(c.title)}</b><small>${esc(c.cat)} · ${esc(c.level)} · ${plural(c.lessons, 'lesson')}</small>${S.me.owner ? `<small class="cell-sub">${ic('user')}${esc(c.instructor)}</small>` : ''}</span></div></td>
-      <td>${c.status === 'published' ? `<span class="badge good">${ic('checkc')}Published</span>` : `<span class="badge neutral">${ic('edit')}Draft</span>`}${c.private ? ` <span class="badge neutral" title="Only invited learners can join">${ic('lock')}Private</span>` : ''}</td>
+      <td>${c.status === 'published' ? `<span class="badge good">${ic('checkc')}Published</span>` : `<span class="badge warn" title="Learners can’t see drafts. Publish it to show it in Browse Courses.">${ic('eye')}Draft · hidden</span>`}${c.private ? ` <span class="badge neutral" title="Only invited learners can join">${ic('lock')}Private</span>` : ''}</td>
       <td class="num">${c.learners ? fmt(c.learners) : '—'}</td>
       <td style="min-width:140px">${c.status === 'published' ? `<div class="meter-row">${meter(c.completion, 'thin')}<span class="pct">${c.completion}%</span></div>` : '<span class="muted">—</span>'}</td>
       <td class="num">${c.rating ? `<span class="stars">${ic('star')}${c.rating}</span>` : '<span class="muted">—</span>'}</td>
@@ -244,7 +244,14 @@
   function fillBuilder() {
     $('#bdCrumb').textContent = bd.id ? bd.title : 'New course';
     $('#bdHeading').textContent = bd.id ? 'Edit course' : 'Create a new course';
-    $('#bdPublish').innerHTML = ic('send') + (bd.status === 'published' ? 'Update course' : 'Publish course');
+    const live = bd.status === 'published';
+    $('#bdPublish').innerHTML = ic('send') + (live ? 'Update course' : 'Publish course');
+    $('#bdSave').innerHTML = ic('file') + (live ? 'Save changes' : 'Save draft');
+    $('#bdStatus').innerHTML = !bd.id ? `<span class="badge neutral">${ic('edit')}Not saved yet</span>`
+      : live && bd.private ? `<span class="badge info">${ic('lock')}Published · private</span> Only learners with the invite link can find it.`
+      : live ? `<span class="badge good">${ic('checkc')}Published</span> Learners can find it in Browse Courses.`
+      : `<span class="badge warn">${ic('eye')}Draft</span> Learners can’t see this course until you publish it.`;
+    $('#bdAlert').classList.add('hidden');
     document.querySelectorAll('[data-b]').forEach((el) => {
       const k = el.dataset.b;
       if (el.type === 'checkbox') el.checked = !!bd[k];
@@ -540,7 +547,9 @@
     const missing = checks().filter((c) => c.required && !c.ok);
     if (status === 'published' && missing.length) {
       step = missing[0].step; renderStep();
-      say('Before publishing: ' + missing.map((m) => m.label.toLowerCase()).join(', '), false);
+      $('#bdAlert').innerHTML = `${ic('alert')}<div><b>Finish these before publishing:</b><ul>${missing.map((m) => `<li><button class="link-btn" type="button" data-step-go="${m.step}">${esc(m.label)}</button> <span class="muted">(step ${m.step})</span></li>`).join('')}</ul></div>`;
+      $('#bdAlert').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return false;
     }
     if (!bd.title.trim()) { step = 1; renderStep(); $('#bTitle').focus(); say('Add a course title to save your draft', false); return false; }
@@ -553,21 +562,29 @@
     form.append('data', JSON.stringify(payload));
     if (coverFile) form.append('cover', coverFile);
     const btn = opts.quiet ? null : (status === 'published' ? $('#bdPublish') : $('#bdSave'));
-    const data = await busy(btn, () => api(bd.id ? `teach/courses/${bd.id}/save/` : 'teach/courses/', { method: 'POST', form }));
+    const data = await busy(btn, () => api(bd.id ? `teach/courses/${bd.id}/save/` : 'teach/courses/', { method: 'POST', form }), (m) => {
+      $('#bdAlert').innerHTML = `${ic('alert')}<div><b>Not saved.</b> ${esc(m)}</div>`;
+      $('#bdAlert').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     if (!data) return false;
     const wasNew = !bd.id, keep = step;
     bd = data.course; coverFile = null; dirty = false;
     if (wasNew) history.replaceState(null, '', '#/builder/' + bd.id);
     if (status === 'published') {
-      say(`“${bd.title}” is published — learners can enroll now`);
+      say(bd.private ? `“${bd.title}” is published — share the invite link with your learners` : `“${bd.title}” is published — learners can now see it in Browse Courses`);
       MZ.go('courses');
       return true;
     }
     fillBuilder();
     step = keep; renderStep();
-    if (!opts.quiet) say('Draft saved');
+    if (!opts.quiet) say(bd.status === 'published' ? 'Changes saved — learners see them now' : 'Draft saved — learners can’t see it until you publish');
     return true;
   }
+  $('#bdAlert').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-step-go]'); if (!b) return;
+    step = +b.dataset.stepGo; renderStep();
+  });
   $('#bdSave').addEventListener('click', () => saveBuilder('draft'));
   $('#bdPublish').addEventListener('click', () => saveBuilder('published'));
 

@@ -87,6 +87,9 @@ class Course(models.Model):
     )
     invite_code = models.CharField(max_length=24, unique=True, null=True, blank=True, editable=False)
     is_published = models.BooleanField("published", default=True)
+    published_at = models.DateTimeField(
+        null=True, blank=True, editable=False, help_text="When the course was first published (for the “New” label).",
+    )
     display_order = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -104,6 +107,10 @@ class Course(models.Model):
             while Course.objects.filter(slug=slug).exclude(pk=self.pk).exists():
                 slug, n = f"{base}-{n}", n + 1
             self.slug = slug
+        if self.is_published and not self.published_at:
+            was_live = self.pk and Course.objects.filter(pk=self.pk, is_published=True).exists()
+            if not was_live:
+                self.published_at = timezone.now()
         if self.is_private and not self.invite_code:
             self.invite_code = secrets.token_urlsafe(9)
         if self.cover and not self.cover._committed:

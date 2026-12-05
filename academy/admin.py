@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .learning import activate_enrollment, notify, notify_new_lesson
+from .learning import activate_enrollment, notify, notify_new_course, notify_new_lesson
 from .models import (
     Announcement, Certificate, Course, Enrollment, Instructor, Lesson, LessonQuestion, LessonResource,
     Question, QuizAttempt, Section, Submission,
@@ -57,6 +57,12 @@ class CourseAdmin(admin.ModelAdmin):
         ("Settings", {"fields": ("has_certificate", "allow_questions", "drip", "is_private", "invite_link")}),
         ("Publishing", {"fields": ("is_published", "display_order", "slug")}),
     ]
+
+    def save_model(self, request, obj, form, change):
+        was_live = change and Course.objects.filter(pk=obj.pk, is_published=True).exists()
+        super().save_model(request, obj, form, change)
+        if obj.is_published and not was_live:
+            notify_new_course(obj)
 
     @admin.display(description="invite link")
     def invite_link(self, obj):

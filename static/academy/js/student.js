@@ -34,6 +34,7 @@
     try { data = await res.json(); } catch (err) { /* not JSON */ }
     if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
     if (data.state) { load(data.state); updateNav(); renderNotifs(); }
+    else if (path === 'state/' && data.courses) { load(data); updateNav(); renderNotifs(); }
     return data;
   }
   // Run a request with its button disabled; errors go to onError (dialogs) or a toast.
@@ -69,10 +70,11 @@
   const pct = (c) => (count(c) ? Math.round((PROGRESS[c.id] / count(c)) * 100) : 0);
   const isDone = (c) => count(c) > 0 && PROGRESS[c.id] >= count(c);
   const thumb = (c, size = '') => c.cover
-    ? `<div class="thumb has-cover ${size}" style="background-image:url('${esc(c.cover)}')" aria-hidden="true">${size ? '' : `<span class="thumb-tag">${esc(c.cat)}</span>`}</div>`
-    : `<div class="thumb ${size}" style="--g1:${esc(c.g[0])};--g2:${esc(c.g[1])}" aria-hidden="true">${size ? '' : `<span class="thumb-tag">${esc(c.cat)}</span>`}${ic(c.icon)}</div>`;
+    ? `<div class="thumb has-cover ${size}" style="background-image:url('${esc(c.cover)}')" aria-hidden="true">${size ? '' : `<span class="thumb-tag">${esc(c.cat)}</span>${c.isNew ? '<span class="thumb-new">New</span>' : ''}`}</div>`
+    : `<div class="thumb ${size}" style="--g1:${esc(c.g[0])};--g2:${esc(c.g[1])}" aria-hidden="true">${size ? '' : `<span class="thumb-tag">${esc(c.cat)}</span>${c.isNew ? '<span class="thumb-new">New</span>' : ''}`}${ic(c.icon)}</div>`;
   const meter = (p, cls = '') => `<div class="meter ${cls} ${p >= 100 ? 'done' : ''}" role="progressbar" aria-label="Progress" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><span style="--v:${p}%"></span></div>`;
-  const stars = (c) => `<span class="stars">${ic('star')}${c.rating == null ? '<span class="muted">New</span>' : c.rating}</span>`;
+  const stars = (c) => (c.rating == null ? '<span class="muted">No ratings yet</span>' : `<span class="stars">${ic('star')}${c.rating}</span>`);
+  const newest = (a, b) => (b.published || '').localeCompare(a.published || '');
   const fmtDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   function dueInfo(t) {
     if (!t.due) return { days: Infinity, date: '—', label: 'No deadline' };
@@ -196,10 +198,11 @@
         <div class="grow"><b>${esc(a.title)}</b><small>${esc(a.author)} · ${esc(a.when)}</small>${a.body ? `<p class="small" style="margin-top:4px">${esc(a.body)}</p>` : ''}</div></div>`).join('')
       : `<div class="empty">${ic('message')}<b>No announcements yet</b>News from your instructors appears here.</div>`;
 
-    const reco = COURSES.filter((c) => !isEnrolled(c) && !isPending(c)).sort((a, b) => b.learners - a.learners).slice(0, 3);
+    // New courses first, then the most popular ones
+    const reco = COURSES.filter((c) => !isEnrolled(c) && !isPending(c)).sort((a, b) => (b.isNew - a.isNew) || (b.isNew ? newest(a, b) : b.learners - a.learners)).slice(0, 3);
     $('#recoList').innerHTML = reco.length ? reco.map((c) => `
       <div class="list-row">${thumb(c, 'sm')}
-        <div class="grow"><b>${esc(c.title)}</b><small>${stars(c)} · ${esc(rwf(c.price))}</small></div>
+        <div class="grow"><b>${esc(c.title)}</b><small>${c.isNew ? '<span class="badge info" style="padding:1px 8px">New</span> ' : ''}${stars(c)} · ${esc(rwf(c.price))}</small></div>
         <button class="btn btn-ghost btn-sm" data-course="${c.id}">View</button></div>`).join('')
       : `<div class="empty">${ic('award')}<b>You're enrolled in everything</b>New courses will appear here.</div>`;
   }
@@ -262,14 +265,15 @@
   function renderBrowse() {
     const q = browse.q.trim().toLowerCase();
     const list = COURSES.filter((c) => (browse.cat === 'All' || c.cat === browse.cat) && (!q || (c.title + ' ' + c.instructor + ' ' + c.cat).toLowerCase().includes(q)));
-    list.sort((a, b) => browse.sort === 'rating' ? (b.rating || 0) - (a.rating || 0) : browse.sort === 'price' ? a.price - b.price : b.learners - a.learners);
+    list.sort((a, b) => browse.sort === 'rating' ? (b.rating || 0) - (a.rating || 0) : browse.sort === 'price' ? a.price - b.price
+      : browse.sort === 'newest' ? newest(a, b) : (b.isNew - a.isNew) || (b.learners - a.learners)); // popular, with new courses on top
     $('#browseCount').textContent = `${list.length} course${list.length === 1 ? '' : 's'}`;
     $('#browseGrid').innerHTML = list.map((c) => `
       <article class="course-card">${thumb(c)}
         <div class="cc-body">
           <h4>${esc(c.title)}</h4>
           <div class="meta"><span>${ic('user')}${esc(c.instructor)}</span></div>
-          <div class="meta">${stars(c)}<span>${ic('users')}${fmt(c.learners)} learner${c.learners === 1 ? '' : 's'}</span><span>${ic('clock')}${c.hours} h</span><span>${esc(c.level)}</span></div>
+          <div class="meta"><span>${stars(c)}</span><span>${ic('users')}${fmt(c.learners)} learner${c.learners === 1 ? '' : 's'}</span><span>${ic('clock')}${c.hours} h</span><span>${esc(c.level)}</span></div>
           <div class="cc-foot">
             <span class="price ${c.price === 0 ? 'free' : ''}">${esc(rwf(c.price))}</span>
             ${isEnrolled(c) ? `<span class="badge good">${ic('check')}Enrolled</span>`
@@ -915,6 +919,14 @@
     const [name, ...params] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     if (name !== 'quiz') route(VIEWS.includes(name) ? name : 'overview', params);
   }
+  let loadedAt = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || Date.now() - loadedAt < 60000) return;
+    const name = location.hash.replace(/^#\/?/, '').split('/')[0] || 'overview';
+    if (!['overview', 'courses', 'browse', 'tasks', 'certificates'].includes(name) || document.querySelector('dialog[open]')) return;
+    loadedAt = Date.now();
+    try { await api('state/'); refresh(); } catch (err) { /* stay on the current data */ }
+  });
   MZ.onRoute(route);
   updateNav();
   renderNotifs();

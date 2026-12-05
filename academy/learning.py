@@ -160,6 +160,26 @@ def activate_enrollment(enrollment):
     return True
 
 
+def notify_new_course(course):
+    """A course just went live: tell every student (private courses stay quiet)."""
+    if not course.is_published or course.is_private:
+        return 0
+    from django.contrib.auth import get_user_model
+
+    students = get_user_model().objects.filter(is_active=True, is_staff=False).exclude(
+        course_notifications__key=f"new-course-{course.pk}",
+    )
+    price = "Free" if course.price == 0 else f"RWF {course.price:,}"
+    Notification.objects.bulk_create([
+        Notification(
+            user=user, message=f"New course: **{course.title}**", detail=f"{course.category} · {price}",
+            icon="book", link=f"browse/{course.pk}", key=f"new-course-{course.pk}",
+        )
+        for user in students
+    ])
+    return len(students)
+
+
 def notify_new_lesson(lesson):
     """Tell active students of a course that a lesson was added."""
     course = lesson.section.course
