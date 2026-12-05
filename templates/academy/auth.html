@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
-  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=2" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=3" />
 </head>
 <body>
 <main class="auth-page">
@@ -65,7 +65,8 @@
         {% include "academy/_field.html" with field=form.username %}
         {% include "academy/_field.html" with field=form.password %}
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
-        <p class="muted small auth-switch">New to Muzira Courses? <a href="{% url 'academy:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p>
+        <div class="auth-or"><span>New to Muzira Courses?</span></div>
+        <a class="btn btn-ghost btn-block" href="{% url 'academy:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create a free account</a>
         <p class="muted small auth-switch">Forgot your password? <a href="{% if site_settings.show_contact_page %}{% url 'contact' %}{% else %}mailto:{{ site_settings.contact_email }}{% endif %}">Contact us</a> and we’ll reset it.</p>
       {% endif %}
     </form>

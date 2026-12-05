@@ -105,7 +105,7 @@ class AccountTests(Helpers, TestCase):
         self.assertNotContains(response, "Switch to Instructor view")
         user.is_staff = True
         user.save()
-        self.assertContains(self.client.get("/courses/"), "Switch to Instructor view")
+        self.assertContains(self.client.get("/courses/?view=student"), "Switch to Instructor view")
 
     def test_profile_and_password(self):
         user = self.make_student()

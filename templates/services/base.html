@@ -46,6 +46,7 @@
           {% endif %}
         </div>
       </details>
+      <a href="{% url 'academy:dashboard' %}">Courses</a>
       {% if site_settings.show_support_page %}<a href="{% url 'support' %}"{% if current == 'support' %} aria-current="page"{% endif %}>Support</a>{% endif %}
       {% for p in header_pages %}
       <a href="{{ p.get_absolute_url }}"{% if current == 'page' and current_slug == p.slug %} aria-current="page"{% endif %}>{{ p.nav_label }}</a>
@@ -89,6 +90,7 @@
           <li><a href="{% url 'home' %}">Home</a></li>
           {% if site_settings.show_about_page %}<li><a href="{% url 'about' %}">About us</a></li>{% endif %}
           {% if site_settings.show_contact_page %}<li><a href="{% url 'contact' %}">Contact</a></li>{% endif %}
+          <li><a href="{% url 'academy:dashboard' %}">Courses</a></li>
           {% if site_settings.show_support_page %}<li><a href="{% url 'support' %}">Support &amp; FAQ</a></li>{% endif %}
           {% for p in footer_pages %}<li><a href="{{ p.get_absolute_url }}">{{ p.nav_label }}</a></li>{% endfor %}
         </ul>

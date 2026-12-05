@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
-  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=2" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=3" />
   <link rel="stylesheet" href="{% static 'academy/css/instructor.css' %}?v=1" />
 </head>
 <body>
@@ -39,7 +39,7 @@
     </nav>
     <div class="side-foot">
       <div class="side-help"><b>Instructor support</b>Questions about publishing or payouts?<br><a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a>{% if site_settings.contact_phone %}<br><a href="tel:{{ site_settings.contact_phone|cut:' ' }}">{{ site_settings.contact_phone }}</a>{% endif %}</div>
-      <a class="side-link" href="{% url 'academy:dashboard' %}"><svg class="ic"><use href="#ic-swap"/></svg>Switch to Student view</a>
+      <a class="side-link" href="{% url 'academy:dashboard' %}?view=student"><svg class="ic"><use href="#ic-swap"/></svg>Switch to Student view</a>
       <a class="side-link" href="{% url 'home' %}"><svg class="ic"><use href="#ic-back"/></svg>Back to Muzira home</a>
     </div>
   </aside>
@@ -72,7 +72,7 @@
           <div class="dd-menu narrow">
             <button class="dd-item" id="openProfile"><svg class="ic"><use href="#ic-user"/></svg><span>My profile</span></button>
             {% if not state.me.owner %}<button class="dd-item" id="openPayouts"><svg class="ic"><use href="#ic-wallet"/></svg><span>Payouts</span></button>{% endif %}
-            <a class="dd-item" href="{% url 'academy:dashboard' %}"><svg class="ic"><use href="#ic-swap"/></svg><span>Switch to Student view</span></a>
+            <a class="dd-item" href="{% url 'academy:dashboard' %}?view=student"><svg class="ic"><use href="#ic-swap"/></svg><span>Switch to Student view</span></a>
             <div class="dd-sep"></div>
             <form method="post" action="{% url 'academy:logout' %}">{% csrf_token %}
               <button class="dd-item" type="submit"><svg class="ic"><use href="#ic-back"/></svg><span>Log out</span></button>

@@ -15,6 +15,8 @@ from .models import (
 class InstructorAdmin(admin.ModelAdmin):
     list_display = ("name", "headline", "user", "course_count")
     search_fields = ("name", "headline")
+    autocomplete_fields = ("user",)
+    fields = ("name", "headline", "user", "payout_number", "payout_name")
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(n=Count("courses"))

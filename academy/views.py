@@ -42,6 +42,7 @@ DEFAULT_POINTS = [
 # --- Pages ------------------------------------------------------------------
 
 INVITES = "academy_invites"
+VIEW_CHOICE = "academy_view"  # "student" when an instructor chose the student view
 
 
 def invited(request):
@@ -54,7 +55,18 @@ def state_for(request):
 
 @student_login_required
 def dashboard(request):
-    return render(request, "academy/dashboard.html", {"state": state_for(request), "can_teach": can_teach(request.user)})
+    """The entry to Muzira Courses: instructors land on their dashboard, students on theirs.
+
+    Instructors can still open the student view (?view=student); the choice is remembered
+    until they switch back to the instructor view.
+    """
+    teacher = can_teach(request.user)
+    if teacher:
+        if request.GET.get("view") == "student":
+            request.session[VIEW_CHOICE] = "student"
+        elif request.session.get(VIEW_CHOICE) != "student":
+            return redirect("academy:teach")
+    return render(request, "academy/dashboard.html", {"state": state_for(request), "can_teach": teacher})
 
 
 @student_login_required

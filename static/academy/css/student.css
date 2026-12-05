@@ -190,3 +190,7 @@
 /* Course cover pictures (set in the course builder) replace the gradient and icon */
 .thumb.has-cover { background: var(--surface-2) center / cover no-repeat; }
 .thumb.has-cover::before, .thumb.has-cover::after, .thumb.has-cover > .ic { display: none; }
+
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: var(--muted); font-size: 13px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.auth-card a.btn-block { height: 46px; }

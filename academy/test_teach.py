@@ -88,7 +88,29 @@ class AccessTests(TeachTestCase):
         self.assertFalse(state["me"]["owner"])
 
     def test_student_dashboard_links_to_instructor_view(self):
-        self.assertContains(self.client.get("/courses/"), 'href="/courses/teach/"')
+        self.assertContains(self.client.get("/courses/?view=student"), 'href="/courses/teach/"')
+
+    def test_courses_link_sends_each_person_to_the_right_place(self):
+        # Instructors land on the instructor dashboard
+        self.assertRedirects(self.client.get("/courses/"), "/courses/teach/")
+        # ...can choose the student view, which is remembered...
+        self.assertEqual(self.client.get("/courses/?view=student").status_code, 200)
+        self.assertEqual(self.client.get("/courses/").status_code, 200)
+        # ...until they open the instructor view again
+        self.client.get("/courses/teach/")
+        self.assertRedirects(self.client.get("/courses/"), "/courses/teach/")
+        # Students land on their dashboard; visitors on the sign-in page with a sign-up button
+        self.client.force_login(self.student())
+        self.assertEqual(self.client.get("/courses/").status_code, 200)
+        self.client.logout()
+        self.assertRedirects(self.client.get("/courses/"), "/courses/login/?next=/courses/")
+        self.assertContains(self.client.get("/courses/login/?next=/courses/"), "Create a free account")
+
+    def test_courses_is_a_fixed_link_in_the_site_menu(self):
+        self.client.logout()
+        home = self.client.get("/")
+        self.assertContains(home, '<a href="/courses/">Courses</a>', count=2)  # top menu and footer
+        self.assertContains(home, '<li><a href="/courses/">Courses</a></li>')
 
 
 class BuilderTests(TeachTestCase):

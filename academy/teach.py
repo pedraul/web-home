@@ -54,6 +54,7 @@ def dashboard(request):
     scope = teaching_scope(request.user)
     if scope is None:
         return redirect("academy:dashboard")
+    request.session["academy_view"] = "teach"  # /courses/ brings instructors back here
     return render(request, "academy/instructor.html", {"state": build_teach_state(request, *scope)})
 
 
