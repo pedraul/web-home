@@ -11,7 +11,7 @@ def site_content(request):
     menu_pages = Page.objects.filter(is_published=True).only("title", "slug", "menu_label", "menu")
     return {
         "site_settings": get_site_settings(),
-        "footer_services": Service.objects.filter(is_published=True).only("name", "url"),
+        "footer_services": Service.objects.filter(is_published=True).only("name", "url", "color", "description"),
         "header_pages": menu_pages.filter(menu="header"),
         "footer_pages": menu_pages.exclude(menu="hidden"),
     }

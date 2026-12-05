@@ -45,6 +45,7 @@
     const setOpen = (open) => {
       nav.classList.toggle("is-open", open);
       navToggle.setAttribute("aria-expanded", String(open));
+      navToggle.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
     };
     navToggle.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
     document.addEventListener("keydown", (e) => {
@@ -54,15 +55,36 @@
         navToggle.focus();
       }
     });
-    matchMedia("(min-width: 821px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+    matchMedia("(min-width: 1025px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+
+    // A soft shadow under the menu once the page is scrolled.
+    const shade = () => nav.classList.toggle("scrolled", window.scrollY > 4);
+    window.addEventListener("scroll", shade, { passive: true });
+    shade();
   }
 
-  // Top-bar Services menu: close on outside click or Escape.
+  // Services menu: opens on hover on computers, on tap elsewhere; closes on outside click or Escape.
   const navMenu = document.querySelector("[data-nav-menu]");
   if (navMenu) {
+    const summary = navMenu.querySelector("summary");
+    const hoverable = matchMedia("(hover: hover) and (min-width: 1025px)");
+    let closeTimer, openedByHover = false;
+    navMenu.addEventListener("mouseenter", () => {
+      if (!hoverable.matches) return;
+      clearTimeout(closeTimer);
+      if (!navMenu.open) { navMenu.open = true; openedByHover = true; }
+    });
+    navMenu.addEventListener("mouseleave", () => {
+      if (hoverable.matches) closeTimer = setTimeout(() => { navMenu.open = false; }, 180);
+    });
+    summary.addEventListener("click", (e) => {
+      // A click right after hovering keeps the menu open instead of closing it again.
+      if (openedByHover && hoverable.matches) { e.preventDefault(); openedByHover = false; }
+    });
+    navMenu.addEventListener("toggle", () => { if (!navMenu.open) openedByHover = false; });
     document.addEventListener("click", (e) => { if (!navMenu.contains(e.target)) navMenu.open = false; });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && navMenu.open) { navMenu.open = false; navMenu.querySelector("summary").focus(); }
+      if (e.key === "Escape" && navMenu.open) { navMenu.open = false; summary.focus(); }
     });
   }
 

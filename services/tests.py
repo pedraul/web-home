@@ -158,7 +158,7 @@ class DashboardTests(TestCase):
 
     def test_login_link_and_page(self):
         home = self.client.get("/")
-        self.assertContains(home, ">Login</a>")
+        self.assertContains(home, "<span>Login</span></a>")
         self.assertNotContains(home, "Admin login")
         self.assertNotContains(home, "Staff login")
         page = self.client.get("/dashboard/login/")

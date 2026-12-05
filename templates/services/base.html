@@ -19,45 +19,78 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}?v=3">
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to main content</a>
-  {% with current=request.resolver_match.url_name current_slug=request.resolver_match.kwargs.slug %}
-  <nav class="top" aria-label="Main navigation" data-nav><div class="wrap">
-    <a class="brand" href="{% url 'home' %}">{% include "services/_logo.html" %}</a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-links">
-      <span class="nav-toggle-bars" aria-hidden="true"></span><span class="nav-toggle-text">Menu</span>
-    </button>
-    <div class="links" id="site-links">
-      <a href="{% url 'home' %}"{% if current == 'home' %} aria-current="page"{% endif %}>Home</a>
-      {% if site_settings.show_about_page %}<a href="{% url 'about' %}"{% if current == 'about' %} aria-current="page"{% endif %}>About</a>{% endif %}
-      {% if site_settings.show_contact_page %}<a href="{% url 'contact' %}"{% if current == 'contact' %} aria-current="page"{% endif %}>Contact</a>{% endif %}
-      <details class="nav-menu" data-nav-menu>
-        <summary>Services <span aria-hidden="true">▾</span></summary>
-        <div class="nav-menu-list">
-          {% for s in footer_services %}
-          <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.name }} <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span></a>
-          {% empty %}
-          <span class="nav-menu-empty">Coming soon</span>
-          {% endfor %}
-          {% if user.is_staff %}
-          <a class="nav-menu-add" href="{% url 'dashboard' %}#svcForm">+ Add service</a>
-          {% endif %}
-        </div>
-      </details>
-      <a href="{% url 'academy:dashboard' %}">Courses</a>
-      {% if site_settings.show_support_page %}<a href="{% url 'support' %}"{% if current == 'support' %} aria-current="page"{% endif %}>Support</a>{% endif %}
-      {% for p in header_pages %}
-      <a href="{{ p.get_absolute_url }}"{% if current == 'page' and current_slug == p.slug %} aria-current="page"{% endif %}>{{ p.nav_label }}</a>
-      {% endfor %}
-      {% if user.is_staff %}
-      <a href="{% url 'dashboard' %}" class="adm"{% if current == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
-      {% else %}
-      <a href="{% url 'dashboard_login' %}" class="adm"{% if current == 'dashboard_login' %} aria-current="page"{% endif %}>Login</a>
-      {% endif %}
+
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <ul class="topbar-contact" aria-label="Contact details">
+        <li>{% include "services/_icon.html" with name="mail" %}<a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a></li>
+        {% if site_settings.contact_phone %}<li>{% include "services/_icon.html" with name="phone" %}<a href="tel:{{ site_settings.contact_phone|cut:' ' }}">{{ site_settings.contact_phone }}</a></li>{% endif %}
+        {% if site_settings.office_hours %}<li class="topbar-hours">{% include "services/_icon.html" with name="clock" %}<span>{{ site_settings.office_hours }}</span></li>{% endif %}
+      </ul>
+      {% with socials=site_settings.social_links %}{% if socials %}
+      <ul class="topbar-social" aria-label="Follow us">
+        {% for s in socials %}<li><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer" title="{{ s.label }}"><span class="sr">{{ s.label }} (opens in a new tab)</span>{% include "services/_icon.html" with name=s.key %}</a></li>{% endfor %}
+      </ul>
+      {% endif %}{% endwith %}
     </div>
-  </div></nav>
+  </div>
+
+  {% with current=request.resolver_match.url_name current_slug=request.resolver_match.kwargs.slug %}
+  <nav class="top" aria-label="Main navigation" data-nav>
+    <div class="wrap nav-inner">
+      <a class="brand" href="{% url 'home' %}">{% include "services/_logo.html" %}</a>
+
+      <div class="links" id="site-links">
+        <a href="{% url 'home' %}"{% if current == 'home' %} aria-current="page"{% endif %}>Home</a>
+        {% if site_settings.show_about_page %}<a href="{% url 'about' %}"{% if current == 'about' %} aria-current="page"{% endif %}>About</a>{% endif %}
+        <details class="nav-menu" data-nav-menu>
+          <summary>Services {% include "services/_icon.html" with name="chevron-down" %}</summary>
+          <div class="nav-menu-list">
+            <div class="nav-menu-head">Our services</div>
+            {% for s in footer_services %}
+            <a class="nav-svc" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">
+              <span class="nav-svc-mark" style="background:{{ s.color }}" aria-hidden="true">{{ s.initials }}</span>
+              <span class="nav-svc-text"><b>{{ s.name }}</b><small>{{ s.description|truncatechars:70 }}</small></span>
+              <span class="nav-svc-out" aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span>
+            </a>
+            {% empty %}
+            <span class="nav-menu-empty">New services are coming soon.</span>
+            {% endfor %}
+            <div class="nav-menu-foot">
+              <a href="{% url 'home' %}#services">See all services →</a>
+              {% if user.is_staff %}<a href="{% url 'dashboard' %}#svcForm">+ Add service</a>{% endif %}
+            </div>
+          </div>
+        </details>
+        <a href="{% url 'academy:dashboard' %}">Courses</a>
+        {% for p in header_pages %}
+        <a href="{{ p.get_absolute_url }}"{% if current == 'page' and current_slug == p.slug %} aria-current="page"{% endif %}>{{ p.nav_label }}</a>
+        {% endfor %}
+        {% if site_settings.show_support_page %}<a href="{% url 'support' %}"{% if current == 'support' %} aria-current="page"{% endif %}>Support</a>{% endif %}
+        {% if site_settings.show_contact_page %}<a href="{% url 'contact' %}"{% if current == 'contact' %} aria-current="page"{% endif %}>Contact</a>{% endif %}
+        <div class="links-extra">
+          <a href="mailto:{{ site_settings.contact_email }}">{% include "services/_icon.html" with name="mail" %}{{ site_settings.contact_email }}</a>
+          {% if site_settings.contact_phone %}<a href="tel:{{ site_settings.contact_phone|cut:' ' }}">{% include "services/_icon.html" with name="phone" %}{{ site_settings.contact_phone }}</a>{% endif %}
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        {% if user.is_staff %}
+        <a class="nav-cta" href="{% url 'dashboard' %}"{% if current == 'dashboard' %} aria-current="page"{% endif %}>{% include "services/_icon.html" with name="grid" %}<span>Dashboard</span></a>
+        {% else %}
+        <a class="nav-cta" href="{% url 'dashboard_login' %}"{% if current == 'dashboard_login' %} aria-current="page"{% endif %}>{% include "services/_icon.html" with name="user" %}<span>Login</span></a>
+        {% endif %}
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-links" aria-label="Open the menu">
+          <svg class="ic-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="ic-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
   {% endwith %}
 
   <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
@@ -128,6 +161,6 @@
     {% endfor %}
   </div>
   {% endif %}
-  <script src="{% static 'js/portal.js' %}" defer></script>
+  <script src="{% static 'js/portal.js' %}?v=2" defer></script>
 </body>
 </html>
