@@ -10,6 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 MAX_SIZES = {
     "slide": 1920,
     "service": 1000,
+    "page": 1600,
     "logo": 600,
 }
 

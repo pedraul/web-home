@@ -1,18 +1,20 @@
 from django.core.management.base import BaseCommand
 
 from services.images import to_webp
-from services.models import HeroSlide, Service, SiteSettings
+from services.models import HeroSlide, Page, PageSection, Service, SiteSettings
 
 
 TARGETS = [
     (Service, "image", "service"),
     (HeroSlide, "image", "slide"),
     (SiteSettings, "logo", "logo"),
+    (Page, "hero_image", "slide"),
+    (PageSection, "image", "page"),
 ]
 
 
 class Command(BaseCommand):
-    help = "Convert every uploaded picture (services, slides, logo) to a resized WebP web image."
+    help = "Convert every uploaded picture (services, slides, logo, pages) to a resized WebP web image."
 
     def add_arguments(self, parser):
         parser.add_argument(

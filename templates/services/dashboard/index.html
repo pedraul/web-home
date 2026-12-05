@@ -1,4 +1,5 @@
 {% extends "services/base.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block title %}Service dashboard — {{ site_settings.company_name }}{% endblock %}
 {% block content %}
 <section class="band"><div class="wrap">
@@ -80,6 +81,42 @@
         {% if editing %}<a class="btn ghost" href="{% url 'dashboard' %}">Cancel</a>{% endif %}
       </div>
     </form>
+  </div>
+
+  <div class="panel card dash-pages" id="pages">
+    <div class="section-head">
+      <div>
+        <h2>Website pages</h2>
+        <p class="note">Add a page for news, your team, pricing or anything else. It appears in the menu automatically.</p>
+      </div>
+      <a class="btn sm" href="{% url 'admin:services_page_add' %}">+ Add page</a>
+    </div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Page</th><th>Shown in</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for p in site_pages %}
+      <tr>
+        <td data-l="Page"><div><b>{{ p.title }}</b><div class="url">{{ p.get_absolute_url }}</div></div></td>
+        <td data-l="Shown in">{{ p.get_menu_display }}</td>
+        <td data-l="Status"><span class="status {% if p.is_published %}on{% else %}off{% endif %}">{% if p.is_published %}Published{% else %}Draft{% endif %}</span></td>
+        <td data-l="Actions"><div class="acts">
+          <a class="btn ghost sm" href="{{ p.get_absolute_url }}">View</a>
+          <a class="btn ghost sm" href="{% url 'admin:services_page_change' p.pk %}">Edit</a>
+          <a class="btn danger sm" href="{% url 'admin:services_page_delete' p.pk %}">Delete</a>
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="empty">No extra pages yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="note mt">
+      Built-in pages:
+      About {% if site_settings.show_about_page %}on{% else %}off{% endif %} ·
+      Contact {% if site_settings.show_contact_page %}on{% else %}off{% endif %} ·
+      Support {% if site_settings.show_support_page %}on{% else %}off{% endif %}.
+      <a href="{% url 'admin:services_sitesettings_change' 1 %}">Switch them on or off</a>
+    </p>
   </div>
 </div></section>
 {% endblock %}

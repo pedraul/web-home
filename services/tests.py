@@ -5,12 +5,13 @@ from django.contrib.auth import get_user_model
 from django.contrib import admin
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
 
-from .models import ContactMessage, FaqItem, HeroSlide, Service, SiteSettings
+from .models import ContactMessage, FaqItem, HeroSlide, Page, PageSection, Service, SiteSettings
 
 
 class PublicPagesTests(TestCase):
@@ -286,3 +287,190 @@ class WebImageTests(TestCase):
         self.assertEqual(s.image.name, "services/old.webp")
         self.assertFalse(s.image.storage.exists("services/old.png"))
         self.assertIn("1 converted", out.getvalue())
+
+
+class WebsitePageTests(TestCase):
+    """Pages staff add and remove in the admin, plus switches for the built-in pages."""
+
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user(
+            "editor", "editor@example.org", "pass-12345", is_staff=True, is_superuser=True,
+        )
+        self.page = Page.objects.create(title="Our Team", intro="The people behind the services.")
+        PageSection.objects.create(
+            page=self.page, heading="Leadership",
+            body="We started in 2019.\n\n- Planning\n- Delivery <b>fast</b>\n\nVisit https://example.com",
+            button_label="Talk to us", button_url="/contact/",
+        )
+
+    def test_published_page_is_shown_with_sections(self):
+        response = self.client.get("/our-team/")
+        self.assertContains(response, "<h1>Our Team</h1>", html=True)
+        self.assertContains(response, "Leadership")
+        self.assertContains(response, "<li>Planning</li>", html=True)
+        self.assertContains(response, "Delivery &lt;b&gt;fast&lt;/b&gt;")
+        self.assertContains(response, 'href="https://example.com" rel="nofollow"')
+        self.assertContains(response, 'href="/contact/"')
+        self.assertContains(response, '<meta name="description" content="The people behind the services.">')
+        self.assertNotContains(response, "Edit this page")
+
+    def test_page_appears_in_menus_by_placement(self):
+        Page.objects.create(title="Pricing", menu="footer")
+        Page.objects.create(title="Secret offer", menu="hidden")
+        response = self.client.get("/")
+        nav = response.content.decode().split("<main", 1)[0]
+        footer = response.content.decode().split('class="site-footer"', 1)[1]
+        self.assertIn('href="/our-team/"', nav)
+        self.assertNotIn("Pricing", nav)
+        self.assertIn('href="/pricing/"', footer)
+        self.assertIn('href="/our-team/"', footer)
+        self.assertNotIn("Secret offer", response.content.decode())
+        self.assertEqual(self.client.get("/secret-offer/").status_code, 200)
+
+    def test_menu_label_and_current_page_marker(self):
+        Page.objects.filter(pk=self.page.pk).update(menu_label="Team")
+        response = self.client.get("/our-team/")
+        self.assertContains(response, '<a href="/our-team/" aria-current="page">Team</a>', html=True)
+
+    def test_draft_page_hidden_from_visitors_but_previewable_by_staff(self):
+        Page.objects.filter(pk=self.page.pk).update(is_published=False)
+        self.assertEqual(self.client.get("/our-team/").status_code, 404)
+        self.assertNotContains(self.client.get("/"), 'href="/our-team/"')
+        self.client.force_login(self.staff)
+        response = self.client.get("/our-team/")
+        self.assertContains(response, "Draft preview.")
+        self.assertContains(response, '<meta name="robots" content="noindex">')
+        self.assertContains(response, "Edit this page")
+
+    def test_deleted_page_is_gone(self):
+        self.page.delete()
+        self.assertEqual(self.client.get("/our-team/").status_code, 404)
+        self.assertEqual(PageSection.objects.count(), 0)
+        self.assertNotContains(self.client.get("/"), "Our Team")
+
+    def test_custom_404_page(self):
+        response = self.client.get("/no-such-page/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "We can’t find that page.", status_code=404)
+        self.assertContains(response, 'href="/contact/"', status_code=404)
+
+    def test_builtin_addresses_cannot_be_used_as_page_slugs(self):
+        for slug in ("about", "contact", "support", "dashboard", "admin", "static", "media"):
+            with self.subTest(slug=slug):
+                page = Page(title="Clash", slug=slug)
+                with self.assertRaises(ValidationError):
+                    page.full_clean()
+        Page(title="News", slug="news").full_clean()
+
+    def test_automatic_slug_avoids_builtin_and_taken_addresses(self):
+        self.assertEqual(Page.objects.create(title="About").slug, "about-2")
+        self.assertEqual(Page.objects.create(title="Our team").slug, "our-team-2")
+
+    def test_section_link_and_button_validation(self):
+        for bad in ("javascript:alert(1)", "//evil.example", "www.example.com"):
+            with self.subTest(link=bad):
+                with self.assertRaises(ValidationError):
+                    PageSection(page=self.page, heading="x", button_label="Go", button_url=bad).full_clean()
+        with self.assertRaises(ValidationError):
+            PageSection(page=self.page, heading="x", button_label="Go").full_clean()
+        with self.assertRaises(ValidationError):
+            PageSection(page=self.page).full_clean()
+        for good in ("https://example.com", "/contact/", "#team", "mailto:a@b.co", "tel:+250788000000"):
+            PageSection(page=self.page, heading="x", button_label="Go", button_url=good).full_clean()
+
+    def test_admin_page_screens_load(self):
+        self.client.force_login(self.staff)
+        SiteSettings.objects.get_or_create(pk=1)
+        for url in (
+            "/admin/services/page/", "/admin/services/page/add/",
+            f"/admin/services/page/{self.page.pk}/change/", f"/admin/services/page/{self.page.pk}/delete/",
+            "/admin/services/sitesettings/1/change/",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertContains(self.client.get("/admin/services/sitesettings/1/change/"), "show_about_page")
+
+    def test_staff_can_add_a_page_with_sections_in_the_admin(self):
+        self.client.force_login(self.staff)
+        response = self.client.post("/admin/services/page/add/", {
+            "title": "Careers", "intro": "Join us", "menu": "header", "menu_label": "", "slug": "careers",
+            "display_order": "3", "is_published": "on", "meta_description": "",
+            "sections-TOTAL_FORMS": "1", "sections-INITIAL_FORMS": "0",
+            "sections-MIN_NUM_FORMS": "0", "sections-MAX_NUM_FORMS": "1000",
+            "sections-0-heading": "Open roles", "sections-0-body": "- Designer\n- Developer",
+            "sections-0-image_position": "right", "sections-0-button_label": "",
+            "sections-0-button_url": "", "sections-0-background": "soft", "sections-0-display_order": "0",
+        })
+        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context.get("errors"))
+        page = Page.objects.get(slug="careers")
+        self.assertEqual(page.sections.get().heading, "Open roles")
+        response = self.client.get("/careers/")
+        self.assertContains(response, "<li>Developer</li>", html=True)
+        self.assertContains(response, "bg-soft")
+
+    def test_dashboard_lists_pages(self):
+        self.client.force_login(self.staff)
+        response = self.client.get("/dashboard/")
+        self.assertContains(response, "Website pages")
+        self.assertContains(response, "/our-team/")
+        self.assertContains(response, "/admin/services/page/add/")
+        self.assertContains(response, f"/admin/services/page/{self.page.pk}/delete/")
+
+    def test_builtin_pages_can_be_switched_off(self):
+        SiteSettings.objects.filter(pk=1).update(show_about_page=False, show_support_page=False)
+        self.assertEqual(self.client.get("/about/").status_code, 404)
+        self.assertEqual(self.client.get("/support/").status_code, 404)
+        self.assertEqual(self.client.get("/contact/").status_code, 200)
+        response = self.client.get("/")
+        self.assertNotContains(response, 'href="/about/"')
+        self.assertNotContains(response, 'href="/support/"')
+        self.assertContains(response, 'href="/contact/"')
+
+    def test_switching_off_contact_removes_links_to_it(self):
+        SiteSettings.objects.filter(pk=1).update(show_contact_page=False)
+        self.assertEqual(self.client.get("/contact/").status_code, 404)
+        for url in ("/", "/about/", "/support/"):
+            with self.subTest(url=url):
+                self.assertNotContains(self.client.get(url), 'href="/contact/"')
+
+
+class StandardWebsiteTests(TestCase):
+    def test_seo_tags_on_pages(self):
+        response = self.client.get("/about/")
+        self.assertContains(response, '<link rel="canonical" href="http://testserver/about/">')
+        self.assertContains(response, '<meta property="og:title" content="About — ')
+        self.assertContains(response, '<meta property="og:image" content="http://testserver/static/img/muzira-logo.png">')
+        self.assertContains(response, 'class="skip-link" href="#main"')
+        self.assertContains(response, '<main id="main"')
+
+    def test_private_pages_are_not_indexed(self):
+        self.assertContains(self.client.get("/dashboard/login/"), '<meta name="robots" content="noindex, nofollow">')
+        self.assertNotContains(self.client.get("/"), 'name="robots"')
+
+    def test_robots_txt(self):
+        response = self.client.get("/robots.txt")
+        self.assertEqual(response["Content-Type"], "text/plain")
+        self.assertContains(response, "Disallow: /admin/")
+        self.assertContains(response, "Sitemap: http://testserver/sitemap.xml")
+
+    def test_sitemap_lists_published_pages_only(self):
+        Page.objects.create(title="News")
+        Page.objects.create(title="Draft", is_published=False)
+        SiteSettings.objects.update_or_create(pk=1, defaults={"show_support_page": False})
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<loc>http://testserver/</loc>")
+        self.assertContains(response, "<loc>http://testserver/about/</loc>")
+        self.assertContains(response, "<loc>http://testserver/news/</loc>")
+        self.assertNotContains(response, "/draft/")
+        self.assertNotContains(response, "/support/")
+
+    def test_contact_email_failure_is_logged_not_shown(self):
+        from unittest import mock
+        with mock.patch("services.views.EmailMessage.send", side_effect=OSError("smtp down")), \
+                self.assertLogs("services.views", level="ERROR"):
+            response = self.client.post("/contact/", {
+                "name": "Ada", "email": "ada@example.org", "service": "General enquiry", "message": "Hi",
+            }, follow=True)
+        self.assertContains(response, "Thanks, Ada.")
+        self.assertEqual(ContactMessage.objects.count(), 1)

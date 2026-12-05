@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Something went wrong</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body>
+  {# Rendered without the database, so it must not use site settings or menus. #}
+  <main class="band error-page"><div class="wrap">
+    <span class="eyebrow">Error 500</span>
+    <h1>Something went wrong on our side.</h1>
+    <p>The problem has been logged. Please try again in a few minutes.</p>
+    <div class="acts"><a class="btn" href="/">Go to the home page</a></div>
+  </div></main>
+</body>
+</html>

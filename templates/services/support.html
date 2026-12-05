@@ -1,5 +1,6 @@
 {% extends "services/base.html" %}
 {% block title %}Support — {{ site_settings.company_name }}{% endblock %}
+{% block og_title %}Support — {{ site_settings.company_name }}{% endblock %}
 {% block content %}
 <section class="band"><div class="wrap two">
   <div>
@@ -19,9 +20,9 @@
     {% for faq in faqs %}
     <details{% if forloop.first %} open{% endif %}><summary>{{ faq.question }}</summary>{{ faq.answer|linebreaks }}</details>
     {% empty %}
-    <p class="note">No questions yet. <a href="{% url 'contact' %}">Contact us</a> and we’ll help.</p>
+    <p class="note">No questions yet.{% if site_settings.show_contact_page %} <a href="{% url 'contact' %}">Contact us</a> and we’ll help.{% endif %}</p>
     {% endfor %}
-    <p class="mt">Still stuck? <a href="{% url 'contact' %}">Send us a message</a>.</p>
+    {% if site_settings.show_contact_page %}<p class="mt">Still stuck? <a href="{% url 'contact' %}">Send us a message</a>.</p>{% endif %}
   </div>
 </div></section>
 {% endblock %}

@@ -1,6 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.utils.html import format_html
 
-from .models import ContactMessage, FaqItem, HeroSlide, Service, SiteSettings
+from .models import ContactMessage, FaqItem, HeroSlide, Page, PageSection, Service, SiteSettings
 
 
 admin.site.site_header = "Muzira Administration"
@@ -24,6 +25,10 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Support page content", {
             "description": "Edit the introduction shown at the top of the Support page.",
             "fields": ("support_intro",),
+        }),
+        ("Built-in pages", {
+            "description": "Switch the built-in pages on or off. Add your own pages under “Website pages”.",
+            "fields": ("show_about_page", "show_contact_page", "show_support_page"),
         }),
         ("Social media", {
             "description": "Paste the full link to each profile. Empty ones are hidden in the footer.",
@@ -55,6 +60,48 @@ class HeroSlideAdmin(admin.ModelAdmin):
     @admin.display(boolean=True, description="photo")
     def has_photo(self, obj):
         return bool(obj.image)
+
+
+class PageSectionInline(admin.StackedInline):
+    model = PageSection
+    extra = 1
+    fields = (
+        "heading", "body", ("image", "image_position"),
+        ("button_label", "button_url"), ("background", "display_order"),
+    )
+
+
+@admin.register(Page)
+class PageAdmin(admin.ModelAdmin):
+    list_display = ("title", "web_address", "menu", "is_published", "display_order", "updated_at")
+    list_editable = ("menu", "is_published", "display_order")
+    list_filter = ("is_published", "menu")
+    search_fields = ("title", "intro", "sections__heading", "sections__body")
+    prepopulated_fields = {"slug": ("title",)}
+    inlines = [PageSectionInline]
+    actions = ["publish_pages", "unpublish_pages"]
+    fieldsets = [
+        (None, {"fields": ("title", "intro", "hero_image")}),
+        ("Menu and address", {
+            "fields": ("menu", "menu_label", "slug", "display_order", "is_published"),
+        }),
+        ("Search engines", {"fields": ("meta_description",), "classes": ("collapse",)}),
+    ]
+
+    @admin.display(description="address", ordering="slug")
+    def web_address(self, obj):
+        url = obj.get_absolute_url()
+        return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', url, url)
+
+    @admin.action(description="Publish selected pages")
+    def publish_pages(self, request, queryset):
+        count = queryset.update(is_published=True)
+        self.message_user(request, f"Published {count} page(s).", messages.SUCCESS)
+
+    @admin.action(description="Hide selected pages (move to drafts)")
+    def unpublish_pages(self, request, queryset):
+        count = queryset.update(is_published=False)
+        self.message_user(request, f"Moved {count} page(s) to drafts.", messages.SUCCESS)
 
 
 @admin.register(FaqItem)

@@ -3,8 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="{{ site_settings.meta_description }}">
   <title>{% block title %}{{ site_settings.company_name }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ site_settings.meta_description }}{% endblock %}">
+  {% block robots %}{% endblock %}
+  {% block canonical %}<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">{% endblock %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site_settings.company_name }}">
+  <meta property="og:title" content="{% block og_title %}{{ site_settings.company_name }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ site_settings.meta_description }}{% endblock %}">
+  <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% block og_image %}{% if site_settings.logo %}{{ site_settings.logo.url }}{% else %}{% static 'img/muzira-logo.png' %}{% endif %}{% endblock %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0b0b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,13 +22,17 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body id="top">
-  {% with current=request.resolver_match.url_name %}
-  <nav class="top" aria-label="Main navigation"><div class="wrap">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  {% with current=request.resolver_match.url_name current_slug=request.resolver_match.kwargs.slug %}
+  <nav class="top" aria-label="Main navigation" data-nav><div class="wrap">
     <a class="brand" href="{% url 'home' %}">{% include "services/_logo.html" %}</a>
-    <div class="links">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-links">
+      <span class="nav-toggle-bars" aria-hidden="true"></span><span class="nav-toggle-text">Menu</span>
+    </button>
+    <div class="links" id="site-links">
       <a href="{% url 'home' %}"{% if current == 'home' %} aria-current="page"{% endif %}>Home</a>
-      <a href="{% url 'about' %}"{% if current == 'about' %} aria-current="page"{% endif %}>About</a>
-      <a href="{% url 'contact' %}"{% if current == 'contact' %} aria-current="page"{% endif %}>Contact</a>
+      {% if site_settings.show_about_page %}<a href="{% url 'about' %}"{% if current == 'about' %} aria-current="page"{% endif %}>About</a>{% endif %}
+      {% if site_settings.show_contact_page %}<a href="{% url 'contact' %}"{% if current == 'contact' %} aria-current="page"{% endif %}>Contact</a>{% endif %}
       <details class="nav-menu" data-nav-menu>
         <summary>Services <span aria-hidden="true">▾</span></summary>
         <div class="nav-menu-list">
@@ -32,7 +46,10 @@
           {% endif %}
         </div>
       </details>
-      <a href="{% url 'support' %}"{% if current == 'support' %} aria-current="page"{% endif %}>Support</a>
+      {% if site_settings.show_support_page %}<a href="{% url 'support' %}"{% if current == 'support' %} aria-current="page"{% endif %}>Support</a>{% endif %}
+      {% for p in header_pages %}
+      <a href="{{ p.get_absolute_url }}"{% if current == 'page' and current_slug == p.slug %} aria-current="page"{% endif %}>{{ p.nav_label }}</a>
+      {% endfor %}
       {% if user.is_staff %}
       <a href="{% url 'dashboard' %}" class="adm"{% if current == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
       {% else %}
@@ -42,7 +59,7 @@
   </div></nav>
   {% endwith %}
 
-  <main>{% block content %}{% endblock %}</main>
+  <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
 
   <footer class="site-footer">
     <div class="foot-accent" aria-hidden="true"></div>
@@ -70,9 +87,10 @@
         <h2 id="foot-company">Company</h2>
         <ul>
           <li><a href="{% url 'home' %}">Home</a></li>
-          <li><a href="{% url 'about' %}">About us</a></li>
-          <li><a href="{% url 'contact' %}">Contact</a></li>
-          <li><a href="{% url 'support' %}">Support &amp; FAQ</a></li>
+          {% if site_settings.show_about_page %}<li><a href="{% url 'about' %}">About us</a></li>{% endif %}
+          {% if site_settings.show_contact_page %}<li><a href="{% url 'contact' %}">Contact</a></li>{% endif %}
+          {% if site_settings.show_support_page %}<li><a href="{% url 'support' %}">Support &amp; FAQ</a></li>{% endif %}
+          {% for p in footer_pages %}<li><a href="{{ p.get_absolute_url }}">{{ p.nav_label }}</a></li>{% endfor %}
         </ul>
       </nav>
 

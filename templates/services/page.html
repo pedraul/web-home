@@ -1,0 +1,53 @@
+{% extends "services/base.html" %}
+{% load content %}
+{% block title %}{{ page.title }} — {{ site_settings.company_name }}{% endblock %}
+{% block description %}{{ page.description|default:site_settings.meta_description }}{% endblock %}
+{% block og_title %}{{ page.title }}{% endblock %}
+{% block og_description %}{{ page.description|default:site_settings.meta_description }}{% endblock %}
+{% block og_image %}{% if page.hero_image %}{{ page.hero_image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block robots %}{% if not page.is_published %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block content %}
+{% if not page.is_published %}
+<div class="draft-banner" role="status">
+  <strong>Draft preview.</strong> Only staff can see this page.
+  <a href="{% url 'admin:services_page_change' page.pk %}">Publish it in the admin</a>
+</div>
+{% endif %}
+
+<section class="band page-hero">
+  <div class="wrap">
+    <h1>{{ page.title }}</h1>
+    {% if page.intro %}<p>{{ page.intro }}</p>{% endif %}
+  </div>
+</section>
+{% if page.hero_image %}
+<img class="page-hero-img" src="{{ page.hero_image.url }}" alt="">
+{% endif %}
+
+{% for s in sections %}
+<section class="band page-section bg-{{ s.background }}">
+  <div class="wrap page-section-grid{% if s.image and s.image_position != 'full' %} has-img img-{{ s.image_position }}{% endif %}">
+    {% if s.heading or s.body or s.button_url %}
+    <div class="page-section-text">
+      {% if s.heading %}<h2>{{ s.heading }}</h2>{% endif %}
+      {% if s.body %}<div class="rich">{{ s.body|richtext }}</div>{% endif %}
+      {% if s.button_url %}
+      <a class="btn" href="{{ s.button_url }}"{% if s.is_external_link %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ s.button_label }}{% if s.is_external_link %} <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span>{% else %} <span aria-hidden="true">→</span>{% endif %}</a>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if s.image %}<img class="page-section-img" src="{{ s.image.url }}" alt="" loading="lazy">{% endif %}
+  </div>
+</section>
+{% empty %}
+{% if user.is_staff %}
+<section class="band"><div class="wrap">
+  <p class="note">This page has no sections yet. <a href="{% url 'admin:services_page_change' page.pk %}">Add text and pictures in the admin.</a></p>
+</div></section>
+{% endif %}
+{% endfor %}
+
+{% if user.is_staff %}
+<a class="edit-page" href="{% url 'admin:services_page_change' page.pk %}">Edit this page</a>
+{% endif %}
+{% endblock %}

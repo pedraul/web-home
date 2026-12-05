@@ -37,6 +37,26 @@
     f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   }
 
+  // Mobile menu: a button opens and closes the links on small screens.
+  const nav = document.querySelector("[data-nav]");
+  const navToggle = nav && nav.querySelector(".nav-toggle");
+  if (navToggle) {
+    nav.classList.add("js-nav");
+    const setOpen = (open) => {
+      nav.classList.toggle("is-open", open);
+      navToggle.setAttribute("aria-expanded", String(open));
+    };
+    navToggle.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
+    document.addEventListener("keydown", (e) => {
+      // The Services dropdown handles its own Escape first.
+      if (e.key === "Escape" && nav.classList.contains("is-open") && !nav.querySelector("details[open]")) {
+        setOpen(false);
+        navToggle.focus();
+      }
+    });
+    matchMedia("(min-width: 821px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+  }
+
   // Top-bar Services menu: close on outside click or Escape.
   const navMenu = document.querySelector("[data-nav-menu]");
   if (navMenu) {

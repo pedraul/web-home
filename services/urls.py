@@ -1,11 +1,15 @@
 from django.contrib.auth import views as auth_views
+from django.contrib.sitemaps.views import sitemap
 from django.urls import path
 from django.views.generic import RedirectView
 
 from . import views
+from .sitemaps import SITEMAPS
 
 
 urlpatterns = [
+    path("robots.txt", views.robots_txt, name="robots_txt"),
+    path("sitemap.xml", sitemap, {"sitemaps": SITEMAPS}, name="sitemap"),
     path("", views.home, name="home"),
     path("about/", views.about, name="about"),
     path("contact/", views.contact, name="contact"),
@@ -18,4 +22,6 @@ urlpatterns = [
     path("dashboard/services/<int:pk>/delete/", views.delete_service, name="service_delete"),
     path("dashboard/services/undo/", views.undo_delete, name="service_undo"),
     path("dashboard/services/reset/", views.reset_sample_data, name="service_reset"),
+    # Pages created in the admin. Keep this last: it matches any single-word address.
+    path("<slug:slug>/", views.page_detail, name="page"),
 ]

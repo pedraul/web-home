@@ -1,5 +1,6 @@
 {% extends "services/base.html" %}
 {% block title %}Contact — {{ site_settings.company_name }}{% endblock %}
+{% block og_title %}Contact — {{ site_settings.company_name }}{% endblock %}
 {% block content %}
 <section class="band contact-hero">
   <div class="wrap contact-hero-grid">
@@ -58,10 +59,12 @@
       <span class="eyebrow">Before you reach out</span>
       <h2>Choose the fastest help for your question.</h2>
       <div class="contact-option-list">
+        {% if site_settings.show_support_page %}
         <a href="{% url 'support' %}">
           <span><small>Quick answers</small><strong>Visit our support centre</strong></span>
           <span aria-hidden="true">→</span>
         </a>
+        {% endif %}
         <a href="{% url 'home' %}#services">
           <span><small>Product help</small><strong>Find the right service</strong></span>
           <span aria-hidden="true">→</span>
