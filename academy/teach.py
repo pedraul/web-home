@@ -15,6 +15,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from services.context_processors import get_site_settings
@@ -49,6 +50,7 @@ def learner_status(progress, last_days, quiz):
 
 # --- Access -----------------------------------------------------------------
 
+@never_cache
 @login_required(login_url="academy:login")
 def dashboard(request):
     scope = teaching_scope(request.user)

@@ -443,3 +443,58 @@ class CourseSwitchTests(TeachTestCase):
         self.post("/courses/api/teach/payouts/", {"number": "0788 000 111", "name": "Patrick H."})
         profile.refresh_from_db()
         self.assertEqual((profile.payout_number, profile.payout_name), ("0788 000 111", "Patrick H."))
+
+
+class PreviewAndCheckTests(TeachTestCase):
+    """Instructors can see a course the way learners see it, and find out why one is hidden."""
+
+    def course_ids(self, response):
+        return {c["id"] for c in response.context["state"]["courses"]}
+
+    def test_instructor_previews_a_draft_as_a_learner(self):
+        pk = self.save(full_course()).json()["course"]["id"]
+        response = self.client.get(f"/courses/?preview={pk}")
+        self.assertTemplateUsed(response, "academy/dashboard.html")
+        self.assertIn(pk, self.course_ids(response))
+        self.assertContains(response, "Learner preview of")
+        self.assertContains(response, "draft")
+        self.assertContains(response, 'data-preview="1"')
+
+    def test_preview_is_ignored_for_learners_and_other_instructors(self):
+        pk = self.save(full_course()).json()["course"]["id"]
+        self.client.force_login(self.student())
+        response = self.client.get(f"/courses/?preview={pk}")
+        self.assertNotIn(pk, self.course_ids(response))
+        self.assertNotContains(response, "Learner preview of")
+
+        other = User.objects.create_user("teacher@example.org", "teacher@example.org", "pass-12345!", is_staff=True)
+        Instructor.objects.create(name="Other Teacher", user=other)
+        self.client.force_login(other)
+        self.assertRedirects(self.client.get(f"/courses/?preview={pk}"), "/courses/teach/", fetch_redirect_response=False)
+
+    def test_course_pages_are_never_cached(self):
+        response = self.client.get("/courses/teach/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-cache", response["Cache-Control"])
+        self.client.force_login(self.student())
+        for url in ("/courses/", "/courses/api/state/"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("no-cache", response["Cache-Control"])
+
+    def test_check_courses_explains_hidden_courses(self):
+        from django.core.management import call_command
+
+        self.save(full_course("Draft Flutter"))
+        self.save(full_course("Secret Flutter", status="published", private=True))
+        self.save(full_course("Open Flutter", status="published"))
+        out = io.StringIO()
+        call_command("check_courses", stdout=out, no_color=True)
+        lines = out.getvalue().splitlines()
+        row = {title: (lines[i], lines[i + 1]) for i, line in enumerate(lines) for title in
+               ("Draft Flutter", "Secret Flutter", "Open Flutter") if title in line}
+        self.assertIn("HIDDEN", row["Draft Flutter"][0])
+        self.assertIn("press Publish", row["Draft Flutter"][1])
+        self.assertIn("HIDDEN", row["Secret Flutter"][0])
+        self.assertIn("turn off Private", row["Secret Flutter"][1])
+        self.assertIn("VISIBLE", row["Open Flutter"][0])

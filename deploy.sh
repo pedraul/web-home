@@ -86,4 +86,6 @@ if [ ${#wsgi_files[@]} -eq 1 ] && [ -e "${wsgi_files[0]}" ]; then
 else
   echo "Press the green Reload button on the PythonAnywhere Web tab."
 fi
+echo "==> Courses learners can see"
+"$PYTHON" manage.py check_courses || true
 echo "Done."

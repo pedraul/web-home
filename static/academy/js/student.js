@@ -919,14 +919,19 @@
     const [name, ...params] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     if (name !== 'quiz') route(VIEWS.includes(name) ? name : 'overview', params);
   }
+  // Keep the course lists fresh: when the student comes back to the page, and every few minutes.
+  // Never during a quiz or a lesson, or while a dialog is open.
   let loadedAt = Date.now();
-  document.addEventListener('visibilitychange', async () => {
-    if (document.hidden || Date.now() - loadedAt < 60000) return;
+  async function freshen(minAge) {
+    if (CFG.preview || document.hidden || Date.now() - loadedAt < minAge) return;
     const name = location.hash.replace(/^#\/?/, '').split('/')[0] || 'overview';
     if (!['overview', 'courses', 'browse', 'tasks', 'certificates'].includes(name) || document.querySelector('dialog[open]')) return;
     loadedAt = Date.now();
     try { await api('state/'); refresh(); } catch (err) { /* stay on the current data */ }
-  });
+  }
+  document.addEventListener('visibilitychange', () => freshen(20000));
+  window.addEventListener('focus', () => freshen(20000));
+  setInterval(() => freshen(170000), 180000);
   MZ.onRoute(route);
   updateNav();
   renderNotifs();

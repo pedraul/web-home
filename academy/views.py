@@ -12,12 +12,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from services.context_processors import get_site_settings
 from services.templatetags.content import richtext
 
-from .access import can_teach
+from .access import can_teach, teaching_scope
 from .forms import ProfileForm, SignupForm, StudentLoginForm, SubmissionForm
 from .learning import (
     complete_if_current, enrollment_progress, lesson_requirement_met, log_study, next_unlock_date, notify, released,
@@ -49,24 +50,38 @@ def invited(request):
     return request.session.get(INVITES, [])
 
 
-def state_for(request):
-    return build_state(request.user, invited=invited(request))
+def state_for(request, preview=None):
+    return build_state(request.user, invited=invited(request), preview=[preview.pk] if preview else ())
 
 
+def _preview_course(request):
+    """?preview=<id>: an instructor checks how learners see one of their courses (drafts included)."""
+    scope = teaching_scope(request.user)
+    pk = request.GET.get("preview", "")
+    if scope is None or not pk.isdigit():
+        return None
+    return scope[1].filter(pk=int(pk)).first()
+
+
+@never_cache
 @student_login_required
 def dashboard(request):
     """The entry to Muzira Courses: instructors land on their dashboard, students on theirs.
 
     Instructors can still open the student view (?view=student); the choice is remembered
-    until they switch back to the instructor view.
+    until they switch back to the instructor view. ?preview=<id> shows the student view of
+    one course without changing that choice.
     """
     teacher = can_teach(request.user)
-    if teacher:
+    preview = _preview_course(request) if teacher else None
+    if teacher and not preview:
         if request.GET.get("view") == "student":
             request.session[VIEW_CHOICE] = "student"
         elif request.session.get(VIEW_CHOICE) != "student":
             return redirect("academy:teach")
-    return render(request, "academy/dashboard.html", {"state": state_for(request), "can_teach": teacher})
+    return render(request, "academy/dashboard.html", {
+        "state": state_for(request, preview), "can_teach": teacher, "preview": preview,
+    })
 
 
 @student_login_required
@@ -182,6 +197,7 @@ def _lesson(pk, kind=None):
     return get_object_or_404(lessons, pk=pk, **({"kind": kind} if kind else {}))
 
 
+@never_cache
 @api_view
 @require_GET
 def api_state(request):

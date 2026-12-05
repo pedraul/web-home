@@ -84,8 +84,10 @@ def course_structure(courses):
     return ordered, payload
 
 
-def build_state(user, invited=()):
-    """`invited`: ids of private courses the student opened an invite link for."""
+def build_state(user, invited=(), preview=()):
+    """`invited`: private courses the student opened an invite link for.
+    `preview`: courses an instructor is previewing as a learner (shown even as drafts).
+    """
     today = timezone.localdate()
     site = get_site_settings()
 
@@ -93,6 +95,7 @@ def build_state(user, invited=()):
     courses = list(
         Course.objects.filter(
             Q(is_published=True, is_private=False) | Q(is_published=True, pk__in=list(invited))
+            | Q(pk__in=list(preview))
             | Q(pk__in=list(enrollments))
         )
         .select_related("instructor").order_by("display_order", "title")

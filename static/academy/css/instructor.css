@@ -210,3 +210,9 @@
 .bd-alert > .ic { flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px; color: var(--warn); }
 .bd-alert ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .bd-alert .link-btn { padding: 0; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Manage dialog: who can see the course */
+.who-sees { display: flex; align-items: flex-start; gap: 10px; margin: -4px 0 14px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+.who-sees .ic { flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; }
+.who-sees.ok { background: var(--good-bg); color: var(--good); }
+.who-sees.no { background: var(--warn-bg); color: var(--warn); }

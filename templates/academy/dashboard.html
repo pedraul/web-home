@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
-  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=5" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=6" />
 </head>
 <body>
 <div class="app">
@@ -80,6 +80,16 @@
     </header>
 
     <main class="content">
+      {% if preview %}
+      <div class="preview-bar" role="status">
+        <svg class="ic"><use href="#ic-eye"/></svg>
+        <span><b>Learner preview of “{{ preview.title }}”.</b>
+        {% if not preview.is_published %}It is a <b>draft</b>: learners can’t see it until you publish it.
+        {% elif preview.is_private %}It is <b>private</b>: only learners with the invite link can find it.
+        {% else %}It is <b>published</b>: every signed-in learner sees it in Browse Courses.{% endif %}</span>
+        <a class="btn btn-sm btn-white" href="{% url 'academy:teach' %}#/courses">Back to instructor dashboard</a>
+      </div>
+      {% endif %}
       <!-- ============ OVERVIEW ============ -->
       <section class="view" data-view="overview" data-title="Dashboard">
         <div class="hero-banner">
@@ -258,8 +268,8 @@
   data-api="{% url 'academy:dashboard' %}api/"
   data-certificate="{% url 'academy:certificate' 'CODE' %}"
   data-verify="{% url 'academy:verify' 'CODE' %}"
-  data-company="{{ site_settings.company_name }}"></div>
+  data-company="{{ site_settings.company_name }}"{% if preview %} data-preview="1"{% endif %}></div>
 <script src="{% static 'academy/js/dashboard.js' %}?v=2"></script>
-<script src="{% static 'academy/js/student.js' %}?v=4"></script>
+<script src="{% static 'academy/js/student.js' %}?v=5"></script>
 </body>
 </html>

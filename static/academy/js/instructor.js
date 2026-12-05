@@ -58,6 +58,10 @@
   const fmtDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const lastActive = (d) => (d === 0 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`);
   const bold = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const previewUrl = (id) => `/courses/?preview=${id}#/browse/${id}`;
+  const whoSees = (live, priv) => !live ? 'Hidden: it is a draft. Learners see it once you publish it.'
+    : priv ? 'Hidden from Browse: it is private. Only learners with the invite link can join.'
+    : 'Visible: every signed-in learner sees it in Browse Courses.';
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const STATUS = { done: ['info', 'award', 'Completed'], inactive: ['neutral', 'minusc', 'Inactive'], risk: ['warn', 'alert', 'At risk'], ontrack: ['good', 'checkc', 'On track'] };
   const statusHtml = (k) => `<span class="badge ${STATUS[k][0]}">${ic(STATUS[k][1])}${STATUS[k][2]}</span>`;
@@ -151,7 +155,7 @@
     const list = COURSES.filter((c) => courseFilter === 'all' || c.status === courseFilter);
     $('#courseRows').innerHTML = list.map((c) => `<tr>
       <td class="course-col"><div class="cell-main">${thumb(c, 'sm')}<span><b>${esc(c.title)}</b><small>${esc(c.cat)} · ${esc(c.level)} · ${plural(c.lessons, 'lesson')}</small>${S.me.owner ? `<small class="cell-sub">${ic('user')}${esc(c.instructor)}</small>` : ''}</span></div></td>
-      <td>${c.status === 'published' ? `<span class="badge good">${ic('checkc')}Published</span>` : `<span class="badge warn" title="Learners can’t see drafts. Publish it to show it in Browse Courses.">${ic('eye')}Draft · hidden</span>`}${c.private ? ` <span class="badge neutral" title="Only invited learners can join">${ic('lock')}Private</span>` : ''}</td>
+      <td>${c.status === 'published' ? `<span class="badge good">${ic('checkc')}Published</span>` : `<span class="badge warn" title="Learners can’t see drafts. Publish it to show it in Browse Courses.">${ic('eye')}Draft · hidden</span>`}${c.private ? ` <span class="badge info" title="Hidden from Browse Courses. Only learners with the invite link can join.">${ic('lock')}Private · invite only</span>` : ''}</td>
       <td class="num">${c.learners ? fmt(c.learners) : '—'}</td>
       <td style="min-width:140px">${c.status === 'published' ? `<div class="meter-row">${meter(c.completion, 'thin')}<span class="pct">${c.completion}%</span></div>` : '<span class="muted">—</span>'}</td>
       <td class="num">${c.rating ? `<span class="stars">${ic('star')}${c.rating}</span>` : '<span class="muted">—</span>'}</td>
@@ -181,7 +185,9 @@
     const item = (attrs, icon, title, note, cls = '') => `<button class="manage-item ${cls}" type="button" ${attrs}>${ic(icon)}<span><b>${title}</b><small>${note}</small></span></button>`;
     MZ.openDialog(`<h3>${esc(c.title)}</h3>
       <p class="dlg-sub">${live ? 'Published' : 'Draft'}${c.private ? ' · Private' : ''} · ${plural(c.learners, 'learner')}</p>
+      <p class="who-sees ${live && !c.private ? 'ok' : 'no'}">${ic(live && !c.private ? 'eye' : 'lock')}${whoSees(live, c.private)}</p>
       <div class="manage-list">
+        <a class="manage-item" href="${previewUrl(c.id)}">${ic('eye')}<span><b>Preview as a learner</b><small>See the course exactly as learners see it</small></span></a>
         <a class="manage-item" href="#/builder/${c.id}" data-close>${ic('edit')}<span><b>Edit course</b><small>Basics, curriculum, pricing and settings</small></span></a>
         ${live ? `<a class="manage-item" href="#/analytics/${c.id}" data-close>${ic('chart')}<span><b>View results</b><small>Drop-off, quiz results and completion</small></span></a>` : ''}
         ${live ? item('data-manage="unpublish"', 'eye', 'Move to drafts', 'Hide it from the catalogue. Enrolled learners keep their access.')
@@ -248,9 +254,10 @@
     $('#bdPublish').innerHTML = ic('send') + (live ? 'Update course' : 'Publish course');
     $('#bdSave').innerHTML = ic('file') + (live ? 'Save changes' : 'Save draft');
     $('#bdStatus').innerHTML = !bd.id ? `<span class="badge neutral">${ic('edit')}Not saved yet</span>`
-      : live && bd.private ? `<span class="badge info">${ic('lock')}Published · private</span> Only learners with the invite link can find it.`
+      : (live && bd.private ? `<span class="badge info">${ic('lock')}Published · private</span> Only learners with the invite link can find it.`
       : live ? `<span class="badge good">${ic('checkc')}Published</span> Learners can find it in Browse Courses.`
-      : `<span class="badge warn">${ic('eye')}Draft</span> Learners can’t see this course until you publish it.`;
+      : `<span class="badge warn">${ic('eye')}Draft</span> Learners can’t see this course until you publish it.`)
+        + ` <a class="link-btn" href="${previewUrl(bd.id)}">Preview as a learner</a>`;
     $('#bdAlert').classList.add('hidden');
     document.querySelectorAll('[data-b]').forEach((el) => {
       const k = el.dataset.b;
