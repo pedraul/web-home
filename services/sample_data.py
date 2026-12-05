@@ -39,7 +39,7 @@ def reset_services(Service):
     """Replace every service with the sample set. Works with real or historical models."""
     from django.utils.text import slugify
 
-    Service.objects.all().delete()
+    Service.objects.exclude(url__startswith="/").delete()
     Service.objects.bulk_create([
         Service(slug=slugify(item["name"]), display_order=i, status="online", **item)
         for i, item in enumerate(SAMPLE_SERVICES, start=1)

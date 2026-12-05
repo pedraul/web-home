@@ -57,7 +57,7 @@
         <div><h3>{{ s.name }}</h3><div class="cat">{{ s.category }}</div></div>
       </div>
       <p>{{ s.description }}</p>
-      <div class="url">{{ s.display_url }}</div>
+      <div class="url">{% if s.is_internal %}{{ request.get_host }}{{ s.url }}{% else %}{{ s.display_url }}{% endif %}</div>
       <a class="btn" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">Open service <span aria-hidden="true">↗</span><span class="sr"> {{ s.name }} (opens in a new tab)</span></a>
     </article>
     {% empty %}

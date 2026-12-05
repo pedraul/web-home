@@ -1,0 +1,75 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% if mode == "signup" %}Create your account{% else %}Sign in{% endif %} — Muzira Courses</title>
+  <meta name="description" content="Online courses in digital skills and programming from {{ site_settings.company_name }}." />
+  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=2" />
+</head>
+<body>
+<main class="auth-page">
+  <section class="auth-side" aria-label="About Muzira Courses">
+    <a class="side-brand" href="{% url 'home' %}">
+      <svg viewBox="0 0 76 56" aria-hidden="true">
+        <defs><linearGradient id="ab1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
+        <path d="M4 52 21 6l16 26L53 6l17 46H58L50 28 37 48 24 28l-8 24z" fill="url(#ab1)"/>
+        <path d="M2 40C22 32 44 22 74 3" fill="none" stroke="#9cc6ff" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span><b>Muzira Courses</b><small>by {{ site_settings.company_name }}</small></span>
+    </a>
+    <div class="auth-pitch">
+      <h2>Learn digital skills and programming at your own pace.</h2>
+      <ul>
+        <li>Practical courses: computers, office tools, web, Python, data and design</li>
+        <li>Quizzes and projects reviewed by real instructors</li>
+        <li>A certificate for every course you complete</li>
+        <li>Learn on your phone or computer</li>
+      </ul>
+    </div>
+    <a class="side-link" href="{% url 'home' %}">← Back to Muzira home</a>
+  </section>
+
+  <section class="auth-main">
+    <form class="card auth-card" method="post" novalidate>
+      {% csrf_token %}
+      {% if mode == "signup" %}
+        <h1>Create your account</h1>
+        <p class="muted">It takes a minute. Free courses open straight away.</p>
+        <input type="hidden" name="next" value="{{ next }}" />
+      {% else %}
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in to continue learning.</p>
+        <input type="hidden" name="next" value="{{ next }}" />
+      {% endif %}
+
+      {% for error in form.non_field_errors %}<div class="auth-alert" role="alert">{{ error }}</div>{% endfor %}
+
+      {% if mode == "signup" %}
+        <div class="field-row">
+          {% include "academy/_field.html" with field=form.first_name %}
+          {% include "academy/_field.html" with field=form.last_name %}
+        </div>
+        {% include "academy/_field.html" with field=form.email %}
+        {% include "academy/_field.html" with field=form.password1 %}
+        {% include "academy/_field.html" with field=form.password2 %}
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        <p class="muted small auth-switch">Already have an account? <a href="{% url 'academy:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a></p>
+      {% else %}
+        {% include "academy/_field.html" with field=form.username %}
+        {% include "academy/_field.html" with field=form.password %}
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <p class="muted small auth-switch">New to Muzira Courses? <a href="{% url 'academy:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p>
+        <p class="muted small auth-switch">Forgot your password? <a href="{% if site_settings.show_contact_page %}{% url 'contact' %}{% else %}mailto:{{ site_settings.contact_email }}{% endif %}">Contact us</a> and we’ll reset it.</p>
+      {% endif %}
+    </form>
+  </section>
+</main>
+</body>
+</html>

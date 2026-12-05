@@ -1,0 +1,264 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>Student Dashboard — {{ site_settings.company_name }} Online Courses</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>try { var t = localStorage.getItem('mz-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=2" />
+</head>
+<body>
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" aria-label="Student navigation">
+    <a class="side-brand" href="{% url 'home' %}">
+      <svg viewBox="0 0 76 56" aria-hidden="true">
+        <defs><linearGradient id="sb1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
+        <path d="M4 52 21 6l16 26L53 6l17 46H58L50 28 37 48 24 28l-8 24z" fill="url(#sb1)"/>
+        <path d="M2 40C22 32 44 22 74 3" fill="none" stroke="#9cc6ff" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span><b>Muzira Courses</b><small>by {{ site_settings.company_name }}</small></span>
+    </a>
+    <div class="role-pill"><svg class="ic"><use href="#ic-cap"/></svg><span>Student Dashboard<small>Learn. Grow. Excel.</small></span></div>
+    <nav class="side-nav">
+      <a href="#/overview" data-nav-link="overview"><svg class="ic"><use href="#ic-grid"/></svg>Dashboard</a>
+      <a href="#/courses" data-nav-link="courses"><svg class="ic"><use href="#ic-book"/></svg>My Courses<span class="count" id="navCourses"></span></a>
+      <a href="#/browse" data-nav-link="browse"><svg class="ic"><use href="#ic-compass"/></svg>Browse Courses</a>
+      <a href="#/learn" data-nav-link="learn"><svg class="ic"><use href="#ic-play"/></svg>Continue Learning</a>
+      <a href="#/tasks" data-nav-link="tasks"><svg class="ic"><use href="#ic-clipboard"/></svg>Assignments &amp; Quizzes<span class="count" id="navTasks"></span></a>
+      <a href="#/certificates" data-nav-link="certificates"><svg class="ic"><use href="#ic-award"/></svg>Certificates</a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-help"><b>Need help?</b>Our team is here for you.<br><a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a>{% if site_settings.contact_phone %}<br><a href="tel:{{ site_settings.contact_phone|cut:' ' }}">{{ site_settings.contact_phone }}</a>{% endif %}</div>
+      {% if can_teach %}<a class="side-link" href="{% url 'academy:teach' %}"><svg class="ic"><use href="#ic-swap"/></svg>Switch to Instructor view</a>{% endif %}
+      <a class="side-link" href="{% url 'home' %}"><svg class="ic"><use href="#ic-back"/></svg>Back to Muzira home</a>
+    </div>
+  </aside>
+  <div class="side-overlay"></div>
+
+  <div class="main">
+    <!-- ============ TOP BAR ============ -->
+    <header class="topbar">
+      <button class="icon-btn menu-btn" data-sidebar-toggle aria-label="Open menu"><svg class="ic"><use href="#ic-menu"/></svg></button>
+      <form class="search" id="topSearch" role="search">
+        <svg class="ic"><use href="#ic-search"/></svg>
+        <input id="topSearchInput" type="search" placeholder="Search courses and instructors…" aria-label="Search courses" />
+      </form>
+      <div class="top-actions">
+        <button class="icon-btn theme-btn" data-theme-toggle aria-label="Toggle dark mode"><svg class="ic ic-sun"><use href="#ic-sun"/></svg><svg class="ic ic-moon"><use href="#ic-moon"/></svg></button>
+        <div class="dd">
+          <button class="icon-btn" data-dd aria-label="Notifications"><svg class="ic"><use href="#ic-bell"/></svg><span class="dot-badge hidden" id="notifDot"></span></button>
+          <div class="dd-menu" id="notifMenu">
+            <div class="dd-head"><b>Notifications</b><button class="link-btn small" id="markRead">Mark all as read</button></div>
+            <div id="notifList"></div>
+          </div>
+        </div>
+        <div class="dd">
+          <button class="user-chip" data-dd aria-label="Account menu">
+            <span class="avatar sm" style="--av:#7c3aed" id="userInitials">{{ state.student.initials }}</span>
+            <span class="uc-text"><b id="userName">{{ state.student.name }}</b><small>Student</small></span>
+            <svg class="ic ic-sm muted"><use href="#ic-chevd"/></svg>
+          </button>
+          <div class="dd-menu narrow">
+            <button class="dd-item" id="openProfile"><svg class="ic"><use href="#ic-user"/></svg><span>My profile</span></button>
+            <button class="dd-item" id="openSettings"><svg class="ic"><use href="#ic-sliders"/></svg><span>Settings</span></button>
+            {% if can_teach %}<a class="dd-item" href="{% url 'academy:teach' %}"><svg class="ic"><use href="#ic-swap"/></svg><span>Switch to Instructor view</span></a>{% endif %}
+            <div class="dd-sep"></div>
+            <form method="post" action="{% url 'academy:logout' %}">{% csrf_token %}
+              <button class="dd-item" type="submit"><svg class="ic"><use href="#ic-back"/></svg><span>Log out</span></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ============ OVERVIEW ============ -->
+      <section class="view" data-view="overview" data-title="Dashboard">
+        <div class="hero-banner">
+          <div>
+            <h2>Welcome back, <span id="heroName">{{ state.student.first }}</span> 👋</h2>
+            <p id="heroText"></p>
+            <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+              <a class="btn btn-white" href="#/learn" id="heroContinue"><svg class="ic"><use href="#ic-playfill"/></svg>Continue learning</a>
+              <a class="btn btn-glass" href="#/browse"><svg class="ic"><use href="#ic-compass"/></svg>Browse courses</a>
+            </div>
+          </div>
+          <div class="streak"><svg class="ic"><use href="#ic-flame"/></svg><span><b id="streakTitle"></b><small id="streakText"></small></span></div>
+        </div>
+
+        <div class="grid g-4 mt" id="statTiles"></div>
+
+        <div class="grid g-main mt">
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><div><h3>Continue learning</h3><p class="sub">Pick up where you left off</p></div><a class="link" href="#/courses">View all</a></div>
+              <div class="list" id="continueList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div><h3>Learning activity</h3><p class="sub">Minutes studied per day · last 7 days</p></div>
+                <button class="table-toggle" data-table-toggle aria-pressed="false"><svg class="ic"><use href="#ic-table"/></svg>Table</button>
+              </div>
+              <div id="activityChart"></div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="card-head"><div><h3>Upcoming deadlines</h3><p class="sub">Quizzes and assignments</p></div><a class="link" href="#/tasks">See all</a></div>
+              <div class="list" id="deadlineList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3>Announcements</h3><p class="sub">From your instructors</p></div></div>
+              <div class="list" id="announceList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3>Recommended for you</h3><p class="sub">Based on your courses</p></div></div>
+              <div class="list" id="recoList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MY COURSES ============ -->
+      <section class="view" data-view="courses" data-title="My Courses">
+        <div class="page-head">
+          <div><h1>My Courses</h1><p>Every course you're enrolled in, with your progress.</p></div>
+          <div class="seg" id="courseFilter" role="tablist" aria-label="Filter courses">
+            <button class="on" data-f="all">All</button><button data-f="progress">In progress</button><button data-f="done">Completed</button>
+          </div>
+        </div>
+        <div class="course-grid" id="myCourseGrid"></div>
+      </section>
+
+      <!-- ============ BROWSE ============ -->
+      <section class="view" data-view="browse" data-title="Browse Courses">
+        <div class="page-head">
+          <div><h1>Browse Courses</h1><p>Find your next skill — learn at your own pace and get certified.</p></div>
+        </div>
+        <div class="card" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:14px 16px">
+          <div class="search" style="display:block;max-width:none;flex:1;min-width:220px">
+            <svg class="ic"><use href="#ic-search"/></svg>
+            <input id="browseSearch" type="search" placeholder="Search by course or instructor" aria-label="Search the catalogue" />
+          </div>
+          <div class="chips" id="catChips"></div>
+          <select class="input" id="sortSel" style="width:auto" aria-label="Sort courses">
+            <option value="popular">Most popular</option>
+            <option value="rating">Highest rated</option>
+            <option value="price">Price: low to high</option>
+          </select>
+        </div>
+        <p class="muted small mt" id="browseCount"></p>
+        <div class="course-grid" style="margin-top:10px" id="browseGrid"></div>
+      </section>
+
+      <!-- ============ LEARNING PLAYER ============ -->
+      <section class="view" data-view="learn" data-title="Learning">
+        <div class="crumbs"><a href="#/courses">My Courses</a><svg class="ic"><use href="#ic-chevr"/></svg><span id="lpCrumb"></span></div>
+        <div class="page-head">
+          <div><h1 id="lpTitle"></h1><p id="lpMeta"></p></div>
+          <div style="display:grid;gap:8px;min-width:280px">
+            <select class="input" id="lpCourseSel" aria-label="Switch course"></select>
+            <div class="meter-row"><div class="meter" id="lpMeter" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100"><span></span></div><span class="pct" id="lpPct"></span></div>
+          </div>
+        </div>
+        <div class="player-grid">
+          <div class="stack">
+            <div class="stage" id="stage"></div>
+            <div class="lesson-tools">
+              <button class="btn btn-ghost" id="lpPrev"><svg class="ic"><use href="#ic-back"/></svg>Previous</button>
+              <button class="btn btn-primary" id="lpNext"></button>
+            </div>
+            <div class="card">
+              <div class="tabs" id="lpTabs" role="tablist">
+                <button class="on" data-tab="overview">Overview</button>
+                <button data-tab="notes">My notes</button>
+                <button data-tab="resources">Resources</button>
+                <button data-tab="qa">Q&amp;A</button>
+              </div>
+              <div class="lesson-body" id="lpBody"></div>
+            </div>
+          </div>
+          <aside class="card pad-0 curriculum" aria-label="Course content">
+            <div class="card-head" style="margin-bottom:0"><div><h3>Course content</h3><p class="sub" id="currSub"></p></div></div>
+            <div class="curr-scroll" id="currList"></div>
+          </aside>
+        </div>
+        <div class="card empty" id="learnEmpty">
+          <svg class="ic"><use href="#ic-book"/></svg><b>You haven't started a course yet</b>Browse the catalogue and enroll to begin learning.
+          <a class="btn btn-primary btn-sm" href="#/browse" style="margin-top:14px">Browse courses</a>
+        </div>
+      </section>
+
+      <!-- ============ ASSIGNMENTS & QUIZZES ============ -->
+      <section class="view" data-view="tasks" data-title="Assignments &amp; Quizzes">
+        <div class="page-head">
+          <div><h1>Assignments &amp; Quizzes</h1><p>Everything that's due, submitted and graded.</p></div>
+          <div class="seg" id="taskFilter" aria-label="Filter tasks">
+            <button class="on" data-f="all">All</button><button data-f="todo">To do</button><button data-f="submitted">Submitted</button><button data-f="graded">Graded</button>
+          </div>
+        </div>
+        <div class="grid g-3" id="taskStats" style="margin-bottom:20px"></div>
+        <div class="card pad-0">
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>Title</th><th>Course</th><th>Due</th><th>Status</th><th class="num">Result</th></tr></thead>
+              <tbody id="taskRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ QUIZ ============ -->
+      <section class="view" data-view="quiz" data-title="Quiz" data-parent="tasks">
+        <div class="crumbs"><a href="#/tasks">Assignments &amp; Quizzes</a><svg class="ic"><use href="#ic-chevr"/></svg><span id="qzCrumb"></span></div>
+        <div class="page-head">
+          <div><h1 id="qzTitle"></h1><p id="qzMeta"></p></div>
+          <span class="timer" id="qzTimer"><svg class="ic"><use href="#ic-clock"/></svg><span>10:00</span></span>
+        </div>
+        <div id="qzResult"></div>
+        <div class="grid g-main">
+          <div class="stack" id="qzQuestions"></div>
+          <aside class="card quiz-side">
+            <h3 class="ink" style="font-size:16px">Your progress</h3>
+            <p class="muted small" id="qzAnswered"></p>
+            <div class="q-dots" id="qzDots"></div>
+            <button class="btn btn-primary btn-block" id="qzSubmit">Submit quiz</button>
+            <button class="btn btn-ghost btn-block hidden" id="qzBack" data-go="tasks" style="margin-top:8px">Back to assignments</button>
+            <p class="muted small" style="margin-top:12px" id="qzPassNote">Pass mark: 70%. You can review your answers after submitting.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ CERTIFICATES ============ -->
+      <section class="view" data-view="certificates" data-title="Certificates">
+        <div class="page-head">
+          <div><h1>Certificates</h1><p>Certificates you've earned, verified by {{ site_settings.company_name }}.</p></div>
+        </div>
+        <div class="cert-grid" id="certGrid"></div>
+        <div class="card mt">
+          <div class="card-head"><div><h3>Certificates in progress</h3><p class="sub">Finish these courses to earn their certificates</p></div></div>
+          <div class="list" id="certProgress"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+{{ state|json_script:"mz-state" }}
+<div id="mz-config" hidden
+  data-api="{% url 'academy:dashboard' %}api/"
+  data-certificate="{% url 'academy:certificate' 'CODE' %}"
+  data-verify="{% url 'academy:verify' 'CODE' %}"
+  data-company="{{ site_settings.company_name }}"></div>
+<script src="{% static 'academy/js/dashboard.js' %}?v=1"></script>
+<script src="{% static 'academy/js/student.js' %}?v=3"></script>
+</body>
+</html>

@@ -90,6 +90,10 @@ class SiteSettingsAdmin(ImagePreviewMixin, admin.ModelAdmin):
         ("About page", {"fields": ("show_about_page", "about_intro", "about_heading", "about_body")}),
         ("Contact page", {"fields": ("show_contact_page", "contact_intro")}),
         ("Support page", {"fields": ("show_support_page", "support_intro")}),
+        ("Online courses", {
+            "description": "Where students pay for paid courses. Confirm payments under Online courses → Enrollments.",
+            "fields": ("payment_number", "payment_name", "instructor_share"),
+        }),
     ]
 
     def has_add_permission(self, request):

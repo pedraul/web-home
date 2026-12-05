@@ -1,0 +1,12 @@
+<div class="cert-wrap"><div class="certificate"><div class="cert-inner">
+  <div class="cert-brand"><svg viewBox="0 0 76 56" aria-hidden="true"><path d="M4 52 21 6l16 26L53 6l17 46H58L50 28 37 48 24 28l-8 24z" fill="#1747d6"/><path d="M2 40C22 32 44 22 74 3" fill="none" stroke="#7aa8ff" stroke-width="4" stroke-linecap="round"/></svg>{{ site_settings.company_name }}</div>
+  <div class="cert-title">Certificate of Completion</div>
+  <div class="cert-sub">Muzira Online Courses</div>
+  <div class="cert-text">This certifies that</div>
+  <div class="cert-name">{{ student_name }}</div>
+  <div class="cert-text">has successfully completed the course</div>
+  <div class="cert-course">{{ course.title }}</div>
+  <div class="cert-meta"><span>Issued <b>{{ issued|date:"M j, Y" }}</b></span><span>Grade <b>{{ certificate.grade }}</b></span><span>ID <b>{{ certificate.code }}</b></span></div>
+  <div class="cert-sign"><div><b>{{ course.instructor.name }}</b><small>Instructor</small></div><div><b>{{ site_settings.company_name }}</b><small>Kigali, Rwanda</small></div></div>
+  <div class="cert-seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg></div>
+</div></div></div>

@@ -95,6 +95,18 @@ class SiteSettings(models.Model):
             "that service’s own help page."
         ),
     )
+    payment_number = models.CharField(
+        "Mobile Money number", max_length=40, blank=True,
+        help_text="Students send paid course fees here. Leave empty to use the contact phone.",
+    )
+    payment_name = models.CharField(
+        "Mobile Money account name", max_length=100, blank=True,
+        help_text="Name registered on the Mobile Money account. Defaults to the company name.",
+    )
+    instructor_share = models.PositiveSmallIntegerField(
+        "instructor share (%)", default=80,
+        help_text="Part of each paid course sale shown to instructors as their earnings.",
+    )
     show_about_page = models.BooleanField(
         "show the About page", default=True,
         help_text="Untick to remove the About page from the website and its menus.",
@@ -169,6 +181,13 @@ class HeroSlide(models.Model):
         super().save(*args, **kwargs)
 
 
+def validate_service_url(value):
+    """A service opens either another website (http/https) or a page of this site (/path/)."""
+    if value.startswith("/") and not value.startswith("//"):
+        return
+    URLValidator(schemes=["http", "https"])(value)
+
+
 def initials(name):
     return "".join(word[0] for word in name.split())[:2].upper()
 
@@ -184,9 +203,11 @@ class Service(models.Model):
     slug = models.SlugField(unique=True, blank=True)
     category = models.CharField(max_length=40, default="General")
     description = models.TextField(max_length=200)
-    url = models.URLField(
+    url = models.CharField(
         "service URL",
-        validators=[URLValidator(schemes=["http", "https"])],
+        max_length=200,
+        validators=[validate_service_url],
+        help_text="A full web address (https://…) or a page on this site, such as /courses/.",
     )
     image = models.ImageField(upload_to="services/", blank=True, help_text="Optional picture shown on the service tile.")
     color = models.CharField("tile colour", max_length=7, choices=TILE_COLORS, default=TILE_COLORS[0][0])
@@ -203,6 +224,10 @@ class Service(models.Model):
     @property
     def initials(self):
         return initials(self.name)
+
+    @property
+    def is_internal(self):
+        return self.url.startswith("/")
 
     @property
     def display_url(self):

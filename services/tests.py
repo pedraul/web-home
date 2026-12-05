@@ -35,7 +35,7 @@ class PublicPagesTests(TestCase):
         self.assertContains(self.client.get("/support/"), "Custom support introduction")
 
     def test_migration_seeds_sample_services_and_faqs(self):
-        self.assertEqual(Service.objects.count(), 7)
+        self.assertEqual(Service.objects.count(), 8)  # 7 samples + Muzira Courses (/courses/)
         self.assertEqual(Service.objects.filter(is_published=False).get().name, "Analytics")
         self.assertEqual(FaqItem.objects.count(), 4)
 
@@ -98,8 +98,8 @@ class PublicPagesTests(TestCase):
 
     def test_about_shows_live_stats(self):
         response = self.client.get("/about/")
-        self.assertEqual(response.context["live_count"], 6)
-        self.assertEqual(response.context["area_count"], 4)
+        self.assertEqual(response.context["live_count"], 7)
+        self.assertEqual(response.context["area_count"], 5)  # + Education
 
     def test_about_lists_published_services(self):
         response = self.client.get("/about/")
@@ -163,7 +163,7 @@ class DashboardTests(TestCase):
         self.assertContains(response, "Added Payroll to the portal")
         service = Service.objects.get(name="Payroll")
         self.assertEqual(service.slug, "payroll")
-        self.assertEqual(service.display_order, 8)
+        self.assertEqual(service.display_order, 9)
         entry = LogEntry.objects.get(object_id=str(service.pk))
         self.assertEqual(entry.action_flag, ADDITION)
         self.staff.is_superuser = True
@@ -196,8 +196,21 @@ class DashboardTests(TestCase):
             "name": "Bad", "category": "X", "description": "d", "url": "ftp://files.example.com",
             "color": "#ffd66b", "status": "online",
         })
-        self.assertContains(response, "The URL must start with http:// or https://")
+        self.assertContains(response, "Use a full web address starting with https://")
         self.assertFalse(Service.objects.filter(name="Bad").exists())
+
+    def test_add_service_on_this_site(self):
+        self.login()
+        self.client.post("/dashboard/", {
+            "name": "Courses", "category": "Education", "description": "d", "url": "/courses/",
+            "color": "#9fd0ff", "status": "online", "is_published": "on",
+        })
+        self.assertEqual(Service.objects.get(name="Courses").url, "/courses/")
+        for bad in ("//evil.example", "courses"):
+            response = self.client.post("/dashboard/", {
+                "name": "Bad", "category": "X", "description": "d", "url": bad, "color": "#ffd66b", "status": "online",
+            })
+            self.assertFalse(Service.objects.filter(name="Bad").exists(), bad)
 
     def test_edit_service(self):
         self.login()
@@ -234,7 +247,7 @@ class DashboardTests(TestCase):
         self.login()
         Service.objects.all().delete()
         self.client.post(reverse("service_reset"))
-        self.assertEqual(Service.objects.count(), 7)
+        self.assertEqual(Service.objects.count(), 7)  # samples only; the test deleted everything first
 
     def test_actions_require_post_and_staff(self):
         s = Service.objects.first()
@@ -542,3 +555,16 @@ class SiteSettingsAdminTests(TestCase):
                 self.assertNotContains(response, "admin/js/theme.js")
         self.client.logout()
         self.assertNotContains(self.client.get("/admin/login/"), "theme-toggle")
+
+
+class CoursesServiceTests(TestCase):
+    def test_courses_service_is_listed_and_kept_by_sample_reset(self):
+        service = Service.objects.get(url="/courses/")
+        self.assertEqual(service.name, "Muzira Courses")
+        response = self.client.get("/")
+        self.assertContains(response, 'href="/courses/"')
+        self.assertContains(response, "testserver/courses/")  # full address on the tile
+        staff = get_user_model().objects.create_user("s", "s@example.org", "pass-12345", is_staff=True)
+        self.client.force_login(staff)
+        self.client.post(reverse("service_reset"))
+        self.assertTrue(Service.objects.filter(url="/courses/").exists())

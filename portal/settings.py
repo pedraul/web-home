@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sitemaps",
     "services",
+    "academy",
 ]
 
 MIDDLEWARE = [
@@ -72,7 +73,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"
+TIME_ZONE = "Africa/Kigali"
 USE_I18N = True
 USE_TZ = True
 
@@ -120,5 +121,6 @@ LOGGING = {
     "loggers": {
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
         "services": {"handlers": ["console"], "level": "INFO"},
+        "academy": {"handlers": ["console"], "level": "INFO"},
     },
 }

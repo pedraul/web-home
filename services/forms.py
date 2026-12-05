@@ -30,7 +30,7 @@ class ServiceForm(forms.ModelForm):
         fields = ("name", "category", "description", "url", "image", "color", "status", "is_published")
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
-            "url": forms.URLInput(attrs={"placeholder": "https://"}),
+            "url": forms.TextInput(attrs={"placeholder": "https://… or /courses/"}),
             "color": forms.RadioSelect,
         }
 
@@ -40,8 +40,10 @@ class ServiceForm(forms.ModelForm):
 
     def clean_url(self):
         url = self.cleaned_data["url"].strip()
+        if url.startswith("/") and not url.startswith("//"):
+            return url
         if not url.lower().startswith(("http://", "https://")):
-            raise forms.ValidationError("The URL must start with http:// or https://")
+            raise forms.ValidationError("Use a full web address starting with https:// (or http://), or a page of this site such as /courses/.")
         return url
 
     def save(self, commit=True):

@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Certificate {{ certificate.code }} — {{ course.title }}</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=2" />
+  <style>
+    body { background: #e9edf5; }
+    .print-wrap { max-width: 1000px; margin: 28px auto; padding: 0 16px; }
+    .print-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .print-bar p { color: #5d6884; font-size: 14px; }
+    @page { size: A4 landscape; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .print-bar { display: none; }
+      .print-wrap { margin: 0; max-width: none; padding: 0; }
+      .certificate { border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-wrap">
+    <div class="print-bar">
+      <a class="btn btn-ghost btn-sm" href="{% url 'academy:dashboard' %}#/certificates">← Back to certificates</a>
+      <p>Choose “Save as PDF” as the printer to download it.</p>
+      <button class="btn btn-primary btn-sm" type="button" id="printBtn">Download PDF / Print</button>
+    </div>
+    {% include "academy/_certificate.html" %}
+  </div>
+  <script>
+    document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+    if (new URLSearchParams(location.search).has('print')) {
+      window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });
+    }
+  </script>
+</body>
+</html>

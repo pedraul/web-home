@@ -1,0 +1,33 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>{% if certificate %}Certificate {{ certificate.code }} is valid{% else %}Certificate not found{% endif %} — {{ site_settings.company_name }}</title>
+  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'academy/css/dashboard.css' %}?v=1" />
+  <link rel="stylesheet" href="{% static 'academy/css/student.css' %}?v=2" />
+</head>
+<body>
+  <main class="verify-wrap">
+    {% if certificate %}
+      <div class="card verify-card">
+        <span class="badge good verify-badge"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>Valid certificate</span>
+        <h1>{{ student_name }}</h1>
+        <p>completed <b class="ink">{{ course.title }}</b> on {{ issued|date:"F j, Y" }} with the grade <b class="ink">{{ certificate.grade }}</b>.</p>
+        <p class="muted small">Certificate ID {{ certificate.code }} · Issued by {{ site_settings.company_name }} · Instructor {{ course.instructor.name }}</p>
+      </div>
+      {% include "academy/_certificate.html" %}
+    {% else %}
+      <div class="card verify-card">
+        <span class="badge bad verify-badge">Not found</span>
+        <h1>We couldn’t find this certificate</h1>
+        <p>No certificate has the ID <b class="ink">{{ code }}</b>. Check the ID for typing mistakes, or contact {{ site_settings.company_name }} at <a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a>.</p>
+      </div>
+    {% endif %}
+    <p class="verify-foot"><a href="{% url 'home' %}">{{ site_settings.company_name }}</a> · <a href="{% url 'academy:dashboard' %}">Muzira Courses</a></p>
+  </main>
+</body>
+</html>
