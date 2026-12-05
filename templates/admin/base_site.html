@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
-{% load i18n static %}
+{% load static %}
 
-{% block title %}{{ title }} | Muzira Administration{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
@@ -10,25 +10,11 @@
 
 {% block branding %}
 <div id="site-name">
-  <a href="{% url 'admin:index' %}" class="admin-brand">
-    <span class="admin-brand-mark" aria-hidden="true">M</span>
-    <span>Muzira <small>Administration</small></span>
-  </a>
+  <a href="{% url 'admin:index' %}" class="admin-brand"><span class="admin-brand-mark" aria-hidden="true">M</span>{{ site_header }}</a>
 </div>
-{% endblock %}
-
-{% block nav-global %}
-{% if available_apps %}
-<nav class="admin-top-nav" aria-label="Administration sections">
-  {% for app in available_apps %}
-  {% for model in app.models %}
-  {% if model.admin_url %}
-  <a href="{{ model.admin_url }}">{{ model.name }}</a>
-  {% endif %}
-  {% endfor %}
-  {% endfor %}
-</nav>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
 {% endif %}
 {% endblock %}
 
-{% block nav-sidebar %}{% endblock %}
+{% block nav-global %}{% endblock %}

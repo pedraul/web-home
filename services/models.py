@@ -109,11 +109,11 @@ class SiteSettings(models.Model):
     )
 
     class Meta:
-        verbose_name = "website content"
-        verbose_name_plural = "website content"
+        verbose_name = "site settings"
+        verbose_name_plural = "site settings"
 
     def __str__(self):
-        return f"Website content — {self.company_name}"
+        return "Site settings"
 
     def save(self, *args, **kwargs):
         optimize_new_upload(self.logo, "logo")

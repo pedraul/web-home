@@ -18,10 +18,11 @@ class PublicPagesTests(TestCase):
     def test_site_settings_admin_exposes_page_content_fields(self):
         model_admin = admin.site._registry[SiteSettings]
         fieldsets = {name: options for name, options in model_admin.fieldsets}
-        self.assertIn("about_intro", fieldsets["About page content"]["fields"])
-        self.assertIn("contact_intro", fieldsets["Contact page content"]["fields"])
-        self.assertIn("contact_email", fieldsets["Contact page content"]["fields"])
-        self.assertIn("support_intro", fieldsets["Support page content"]["fields"])
+        self.assertIn("about_intro", fieldsets["About page"]["fields"])
+        self.assertIn("show_about_page", fieldsets["About page"]["fields"])
+        self.assertIn("contact_intro", fieldsets["Contact page"]["fields"])
+        self.assertIn("contact_email", fieldsets["Contact details"]["fields"])
+        self.assertIn("support_intro", fieldsets["Support page"]["fields"])
 
     def test_about_contact_and_support_intro_are_editable(self):
         SiteSettings.objects.filter(pk=1).update(
@@ -474,3 +475,57 @@ class StandardWebsiteTests(TestCase):
             }, follow=True)
         self.assertContains(response, "Thanks, Ada.")
         self.assertEqual(ContactMessage.objects.count(), 1)
+
+
+class SiteSettingsAdminTests(TestCase):
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user(
+            "owner", "owner@example.org", "pass-12345", is_staff=True, is_superuser=True,
+        )
+        self.client.force_login(self.staff)
+        self.url = "/admin/services/sitesettings/1/change/"
+
+    def _form_data(self, **changes):
+        response = self.client.get(self.url)
+        form = response.context["adminform"].form
+        data = {}
+        for name, field in form.fields.items():
+            value = form.initial.get(name, field.initial)
+            if name == "logo":
+                continue
+            if isinstance(value, bool):
+                if value:
+                    data[name] = "on"
+            else:
+                data[name] = value or ""
+        data.update(changes)
+        return data
+
+    def test_list_page_opens_the_settings_form(self):
+        self.assertRedirects(self.client.get("/admin/services/sitesettings/"), self.url)
+
+    def test_form_is_simple(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, "<h1>Site settings</h1>", html=True)
+        self.assertContains(response, 'name="_save"')
+        self.assertNotContains(response, 'name="_continue"')
+        self.assertNotContains(response, "historylink")
+        self.assertNotContains(response, "deletelink")
+        self.assertContains(response, "Search engine description")
+
+    def test_save_stays_on_the_page(self):
+        response = self.client.post(
+            self.url, self._form_data(company_name="Muzira Consultancy", _save="Save"), follow=True,
+        )
+        self.assertRedirects(response, self.url)
+        self.assertContains(response, "Settings saved.")
+        self.assertEqual(SiteSettings.objects.get().company_name, "Muzira Consultancy")
+
+    def test_logo_preview_is_shown(self):
+        SiteSettings.objects.update_or_create(pk=1, defaults={"logo": "site/brand.webp"})
+        self.assertContains(self.client.get(self.url), 'class="image-preview" src="/media/site/brand.webp"')
+
+    def test_dashboard_links_to_settings_and_admin(self):
+        response = self.client.get("/dashboard/")
+        self.assertContains(response, 'href="/admin/services/sitesettings/">Site settings')
+        self.assertContains(response, 'href="/admin/">Admin panel')

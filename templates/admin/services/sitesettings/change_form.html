@@ -1,0 +1,12 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{# One settings record: no list page or history to link to. #}
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+  <li><a href="{% url 'admin:index' %}">{% translate 'Home' %}</a></li>
+  <li aria-current="page">Site settings</li>
+</ol>
+{% endblock %}
+
+{% block object-tools %}{% endblock %}
