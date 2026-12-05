@@ -10,10 +10,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
+from academy.access import can_teach
+
 from .context_processors import get_site_settings
 from .forms import ContactForm, EmailLoginForm, ServiceForm
 from .models import ContactMessage, FaqItem, HeroSlide, Page, Service
-from .sample_data import reset_services
 
 
 logger = logging.getLogger(__name__)
@@ -119,9 +120,21 @@ def robots_txt(request):
 # --- Staff dashboard -------------------------------------------------------
 
 class LoginView(auth_views.LoginView):
+    """One login for everyone: staff go to the dashboard, instructors and students to Muzira Courses."""
+
     template_name = "services/dashboard/login.html"
     authentication_form = EmailLoginForm
     redirect_authenticated_user = True
+
+    def get_success_url(self):
+        url = super().get_success_url()
+        user = self.request.user
+        if user.is_staff:
+            return url
+        courses = reverse("academy:dashboard")
+        if url.startswith(courses):
+            return url
+        return reverse("academy:teach") if can_teach(user) else courses
 
 
 staff_required = staff_member_required(login_url="dashboard_login")
@@ -195,11 +208,3 @@ def undo_delete(request):
         messages.success(request, f"Restored {service.name}")
     return redirect("dashboard")
 
-
-@require_POST
-@staff_required
-def reset_sample_data(request):
-    reset_services(Service)
-    request.session.pop(UNDO_KEY, None)
-    messages.success(request, "Sample data restored")
-    return redirect(reverse("dashboard"))

@@ -21,7 +21,6 @@ urlpatterns = [
     path("dashboard/services/<int:pk>/toggle/", views.toggle_service, name="service_toggle"),
     path("dashboard/services/<int:pk>/delete/", views.delete_service, name="service_delete"),
     path("dashboard/services/undo/", views.undo_delete, name="service_undo"),
-    path("dashboard/services/reset/", views.reset_sample_data, name="service_reset"),
     # Pages created in the admin. Keep this last: it matches any single-word address.
     path("<slug:slug>/", views.page_detail, name="page"),
 ]

@@ -149,10 +149,21 @@ class DashboardTests(TestCase):
         response = self.client.post("/dashboard/login/", {"username": "ADMIN@example.org", "password": "pass-12345"})
         self.assertRedirects(response, "/dashboard/")
 
-    def test_non_staff_cannot_log_in(self):
+    def test_students_who_log_in_go_to_their_courses(self):
         get_user_model().objects.create_user("bob", "bob@example.org", "pass-12345")
         response = self.client.post("/dashboard/login/", {"username": "bob@example.org", "password": "pass-12345"})
-        self.assertContains(response, "can’t manage services")
+        self.assertRedirects(response, "/courses/")
+        # The staff dashboard stays closed to them
+        self.assertRedirects(self.client.get("/dashboard/"), "/dashboard/login/?next=/dashboard/", target_status_code=302)
+
+    def test_login_link_and_page(self):
+        home = self.client.get("/")
+        self.assertContains(home, ">Login</a>")
+        self.assertNotContains(home, "Admin login")
+        self.assertNotContains(home, "Staff login")
+        page = self.client.get("/dashboard/login/")
+        self.assertContains(page, "<h1>Login</h1>", html=True)
+        self.assertNotContains(page, "createsuperuser")
 
     def test_add_service(self):
         self.login()
@@ -243,11 +254,12 @@ class DashboardTests(TestCase):
         restored = Service.objects.get(name="HR Hub")
         self.assertEqual(restored.slug, "hr-hub")
 
-    def test_reset_sample_data(self):
+    def test_reset_sample_data_is_gone(self):
         self.login()
-        Service.objects.all().delete()
-        self.client.post(reverse("service_reset"))
-        self.assertEqual(Service.objects.count(), 7)  # samples only; the test deleted everything first
+        self.assertNotContains(self.client.get("/dashboard/"), "Reset sample data")
+        count = Service.objects.count()
+        self.assertEqual(self.client.post("/dashboard/services/reset/").status_code, 404)
+        self.assertEqual(Service.objects.count(), count)
 
     def test_actions_require_post_and_staff(self):
         s = Service.objects.first()
@@ -558,13 +570,9 @@ class SiteSettingsAdminTests(TestCase):
 
 
 class CoursesServiceTests(TestCase):
-    def test_courses_service_is_listed_and_kept_by_sample_reset(self):
+    def test_courses_service_is_listed(self):
         service = Service.objects.get(url="/courses/")
         self.assertEqual(service.name, "Muzira Courses")
         response = self.client.get("/")
         self.assertContains(response, 'href="/courses/"')
         self.assertContains(response, "testserver/courses/")  # full address on the tile
-        staff = get_user_model().objects.create_user("s", "s@example.org", "pass-12345", is_staff=True)
-        self.client.force_login(staff)
-        self.client.post(reverse("service_reset"))
-        self.assertTrue(Service.objects.filter(url="/courses/").exists())

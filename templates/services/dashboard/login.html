@@ -1,12 +1,12 @@
 {% extends "services/base.html" %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-{% block title %}Admin login — {{ site_settings.company_name }}{% endblock %}
+{% block title %}Login — {{ site_settings.company_name }}{% endblock %}
 {% block content %}
 <section class="band"><div class="wrap two">
   <div>
-    <h1>Admin login</h1>
-    <p>Sign in to add, edit, publish or remove services.</p>
-    <p class="note">Only staff accounts can sign in. Create one with <code>python manage.py createsuperuser</code>.</p>
+    <h1>Login</h1>
+    <p>Sign in with your email and password.</p>
+    <p class="note">Learning with Muzira Courses? Sign in here too, or <a href="{% url 'academy:signup' %}">create a free account</a>.</p>
   </div>
   <form method="post" class="panel" novalidate>
     {% csrf_token %}

@@ -1,6 +1,5 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
-from django.contrib.auth.forms import AuthenticationForm
 
 from services.forms import EmailLoginForm
 
@@ -9,10 +8,7 @@ User = get_user_model()
 
 
 class StudentLoginForm(EmailLoginForm):
-    """Email (or username) and password; unlike the staff login, any active account may sign in."""
-
-    def confirm_login_allowed(self, user):
-        AuthenticationForm.confirm_login_allowed(self, user)
+    """Email (or username) and password, for the Muzira Courses sign-in page."""
 
 
 class SignupForm(forms.Form):

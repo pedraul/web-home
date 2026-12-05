@@ -53,7 +53,7 @@
       {% if user.is_staff %}
       <a href="{% url 'dashboard' %}" class="adm"{% if current == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
       {% else %}
-      <a href="{% url 'dashboard_login' %}" class="adm"{% if current == 'dashboard_login' %} aria-current="page"{% endif %}>Admin login</a>
+      <a href="{% url 'dashboard_login' %}" class="adm"{% if current == 'dashboard_login' %} aria-current="page"{% endif %}>Login</a>
       {% endif %}
     </div>
   </div></nav>
@@ -108,7 +108,7 @@
     <div class="wrap foot-bottom">
       <span>© {% now "Y" %} {{ site_settings.company_name }}. All rights reserved.</span>
       <span class="foot-bottom-links">
-        <a href="{% url 'dashboard' %}">Staff login</a>
+        <a href="{% url 'dashboard_login' %}">Login</a>
         <a href="#top" class="to-top">Back to top {% include "services/_icon.html" with name="arrow-up" %}</a>
       </span>
     </div>

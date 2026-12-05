@@ -57,7 +57,7 @@ class ServiceForm(forms.ModelForm):
 
 
 class EmailLoginForm(AuthenticationForm):
-    """Sign in with an email address (or username); staff accounts only."""
+    """Sign in with an email address (or username)."""
 
     username = forms.CharField(
         label="Email",
@@ -74,11 +74,3 @@ class EmailLoginForm(AuthenticationForm):
             if user:
                 self.cleaned_data["username"] = user.get_username()
         return super().clean()
-
-    def confirm_login_allowed(self, user):
-        super().confirm_login_allowed(user)
-        if not user.is_staff:
-            raise forms.ValidationError(
-                "This account can’t manage services. Ask an administrator for access.",
-                code="not_staff",
-            )

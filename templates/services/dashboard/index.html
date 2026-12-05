@@ -8,7 +8,6 @@
     <div class="acts">
       <a class="btn ghost" href="{% url 'admin:services_sitesettings_changelist' %}">Site settings</a>
       <a class="btn ghost" href="{% url 'admin:index' %}">Admin panel</a>
-      <form method="post" action="{% url 'service_reset' %}" data-confirm="Replace every service with the sample data? This can’t be undone.">{% csrf_token %}<button class="btn ghost" type="submit">Reset sample data</button></form>
       <form method="post" action="{% url 'dashboard_logout' %}">{% csrf_token %}<button class="btn ghost" type="submit">Sign out</button></form>
     </div>
   </div>
