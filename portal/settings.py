@@ -4,17 +4,10 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# On the server, set DJANGO_SECRET_KEY (in the WSGI file and the virtualenv's
-# postactivate). Locally, a development key is used when it is not set.
-_secret_key = os.environ.get("DJANGO_SECRET_KEY")
-SECRET_KEY = _secret_key or "django-insecure-prototype-key-change-before-deployment"
-# Debug is off wherever a real secret key is set (i.e. on the server), unless
-# DJANGO_DEBUG=1 is set explicitly.
-DEBUG = os.environ.get("DJANGO_DEBUG", "0" if _secret_key else "1") == "1"
-# Add a custom domain with DJANGO_ALLOWED_HOSTS="www.example.com,example.com".
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", ".pythonanywhere.com"] + [
-    host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()
-]
+# Local development only: run with `python manage.py runserver`.
+SECRET_KEY = "django-insecure-prototype-key-change-before-deployment"
+DEBUG = True
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -79,7 +72,6 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -88,8 +80,8 @@ LOGIN_URL = "dashboard_login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "home"
 
-# Contact form emails print to the terminal unless an SMTP server is configured
-# with environment variables (set them next to DJANGO_SECRET_KEY on the server):
+# Emails print to the runserver terminal unless an SMTP server is configured
+# with environment variables, for example:
 #   DJANGO_EMAIL_HOST=smtp.gmail.com  DJANGO_EMAIL_PORT=587
 #   DJANGO_EMAIL_USER=you@gmail.com   DJANGO_EMAIL_PASSWORD=<app password>
 #   DJANGO_DEFAULT_FROM_EMAIL=you@gmail.com
@@ -107,13 +99,7 @@ else:
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "portal@localhost")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-# Production hardening. On PythonAnywhere also switch on "Force HTTPS" in the
-# Web tab, otherwise signing in over plain http:// will fail.
-if not DEBUG:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-
-# Errors go to the console, which PythonAnywhere shows in the web app's error log.
+# Errors and app messages print to the runserver terminal.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

@@ -258,7 +258,7 @@ class FaqItem(models.Model):
         return self.question
 
 
-# Addresses Django does not route but the web server does (PythonAnywhere maps /static/).
+# Addresses used by the site itself (runserver serves /static/ before URL routing).
 RESERVED_PAGE_SLUGS = {"static", "media", "admin", "dashboard"}
 
 

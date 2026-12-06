@@ -59,36 +59,17 @@ Staff accounts manage every course there. To give an instructor their own dashbo
 | Send an announcement, answer questions | *Messages & Q&A* |
 | Confirm a Mobile Money payment | Dashboard → *Needs your attention* → payments, or **Admin → Online courses → Enrollments** → select → **Confirm payment and open the course** |
 
-Students get a dashboard notification for each of these (and an email for messages and, if ticked, announcements). Paid courses show the Mobile Money number from **Site settings → Online courses** (it falls back to the contact phone); the same section sets the instructor share used for *You receive* and instructor earnings. The contact email receives a message for each payment to confirm when SMTP is configured (see below). Everything can also be edited in **Admin → Online courses**.
+Students get a dashboard notification for each of these (and an email for messages and, if ticked, announcements). Paid courses show the Mobile Money number from **Site settings → Online courses** (it falls back to the contact phone); the same section sets the instructor share used for *You receive* and instructor earnings. The contact email receives a message for each payment to confirm when SMTP is configured (see *Email* below). Everything can also be edited in **Admin → Online courses**.
 
-## Deploying to PythonAnywhere
+## Email
 
-The live site runs from a Git clone of this repository on PythonAnywhere. After pushing changes to GitHub, open a **Bash console** on PythonAnywhere and run:
-
-```bash
-workon <your-virtualenv>
-bash ~/<project-folder>/deploy.sh
-```
-
-`deploy.sh` pulls the latest code, installs requirements, backs up `db.sqlite3` to `backups/` (keeping the ten newest), applies database migrations, collects static files, checks the project and reloads the website.
-
-### One-time setup on the Web tab
-
-- **Static files:** URL `/static/` → `<project-folder>/staticfiles`, and URL `/media/` → `<project-folder>/media`. Keep `media/` on persistent storage; uploaded files are not in Git.
-- **Security:** switch on **Force HTTPS**. In production the session and CSRF cookies are HTTPS-only, so signing in over plain `http://` would fail.
-- **Environment variables** (in the WSGI file and the virtualenv's `postactivate`):
-
-| Variable | Purpose |
-| --- | --- |
-| `DJANGO_SECRET_KEY` | Required. Setting it also switches `DEBUG` off. |
-| `DJANGO_ALLOWED_HOSTS` | Optional extra hosts, comma-separated, for a custom domain. `*.pythonanywhere.com` is always allowed. |
-| `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD`, `DJANGO_DEFAULT_FROM_EMAIL` | Optional SMTP server for contact-form emails. Without them, messages are still saved in the admin. Free PythonAnywhere accounts can only reach allow-listed SMTP hosts such as `smtp.gmail.com`. |
-
-Server errors are written to the web app's **error log** on the Web tab.
+Emails (contact form, course messages, payment notices) are printed in the `runserver` terminal. To send real emails, set these environment variables before starting the server: `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` and `DJANGO_DEFAULT_FROM_EMAIL`. Contact messages are always saved in the admin as well.
 
 ## Notes
 
+- The project is set up for local development only (`DEBUG` on, `localhost` and `127.0.0.1` only).
 - Services, company details and FAQs start as sample content: replace them from the dashboard and `/admin/`.
+- `python manage.py check_courses` lists every course and explains why any course is hidden from learners.
 - Uploaded pictures are converted to resized WebP images. Run `python manage.py optimize_images` once to convert older uploads.
 
 Run the tests with `python manage.py test`.
