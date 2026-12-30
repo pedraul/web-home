@@ -10,3 +10,11 @@
 {% endblock %}
 
 {% block object-tools %}{% endblock %}
+
+{% block field_sets %}
+<div class="settings-intro">
+  <strong>Manage your public website</strong>
+  Changes made here appear across the website after they are saved.
+</div>
+{{ block.super }}
+{% endblock %}
