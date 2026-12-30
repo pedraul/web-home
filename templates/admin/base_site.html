@@ -6,7 +6,8 @@
 {# No dark mode or theme switching in the admin. #}
 {% block dark-mode-vars %}{% endblock %}
 
-{% block extrastyle %}
+{# Loaded after all of Django's admin stylesheets, including forms.css and responsive.css. #}
+{% block responsive %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'admin/css/custom.css' %}">
 {% endblock %}

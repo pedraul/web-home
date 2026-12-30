@@ -1,260 +1,258 @@
 /*
- * Professional Muzira theme for Django's standard admin components.
- * Native admin structure and behavior remain unchanged.
+ * Muzira theme for the Django admin.
+ *
+ * Django's own layout and components are kept. This file sets the brand colours
+ * and gives section headings, forms, tables and buttons one consistent style.
+ * It loads after all of Django's admin stylesheets (templates/admin/base_site.html),
+ * so a rule here wins over a Django rule of the same specificity. Spacing that
+ * Django changes on small screens (header, breadcrumbs, content) is left alone.
+ * The admin has no dark mode.
  */
+
+/* Colours ------------------------------------------------------------------ */
 
 :root,
 html[data-theme="light"] {
   --primary: #172b22;
-  --secondary: #101713;
+  --secondary: #172b22;
   --accent: #b8f5d0;
   --primary-fg: #fff;
-  --body-bg: #f4f7f5;
-  --body-fg: #18211c;
-  --darkened-bg: #edf2ef;
-  --selected-bg: #e5f6ec;
-  --hairline-color: #d8e1dc;
-  --border-color: #cad5ce;
 
-  --header-color: #dce8e1;
+  --body-fg: #1b2520;
+  --body-bg: #fff;
+  --body-quiet-color: #5b6862;
+  --body-medium-color: #3e4a44;
+  --body-loud-color: #0f1813;
+
+  --header-color: #c5d3cb;
   --header-branding-color: #fff;
-  --header-bg: #101713;
+  --header-bg: #14261d;
   --header-link-color: #fff;
 
-  --breadcrumbs-fg: #66736c;
+  --breadcrumbs-fg: #5b6862;
   --breadcrumbs-link-fg: #12613f;
-  --breadcrumbs-bg: #edf3ef;
+  --breadcrumbs-bg: #fff;
 
   --link-fg: #12613f;
-  --link-hover-color: #08432a;
-  --link-selected-fg: #101713;
+  --link-hover-color: #0a4029;
+  --link-selected-fg: #0f1813;
 
-  --selected-row: #e8f7ee;
-  --message-success-bg: #daf3e4;
-  --message-success-fg: #155b37;
+  --hairline-color: #e2e8e4;
+  --border-color: #c3cec7;
+  --darkened-bg: #f4f7f5;
+  --selected-bg: #e3f2e9;
+  --selected-row: #eef8f2;
 
+  --message-success-bg: #e3f4ea;
+  --message-warning-bg: #fff3d4;
+  --message-error-bg: #fde7e4;
+
+  --button-fg: #fff;
   --button-bg: #172b22;
-  --button-hover-bg: #101713;
+  --button-hover-bg: #0b1510;
   --default-button-bg: #12613f;
   --default-button-hover-bg: #0b4930;
-  --object-tools-bg: #172b22;
-  --object-tools-hover-bg: #101713;
 
-  --font-family-primary: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
-    Roboto, Arial, sans-serif;
+  --object-tools-fg: #fff;
+  --object-tools-bg: #172b22;
+  --object-tools-hover-bg: #0b1510;
+
+  --font-family-primary: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+
+  /* Used only in this file */
+  --mz-page-bg: #f4f7f5;
+  --mz-radius: 8px;
+  --mz-field-width: 40rem;
+  --mz-focus-ring: 0 0 0 3px rgb(18 97 63 / 18%);
 }
 
 body {
-  background: var(--body-bg);
-  color: var(--body-fg);
-  font-size: 14px;
+  background: var(--mz-page-bg);
 }
 
-a {
-  transition: color 120ms ease, background-color 120ms ease;
-}
+/* Header and breadcrumbs ---------------------------------------------------- */
 
-#container {
-  min-height: 100vh;
-}
-
-#header {
-  background: linear-gradient(115deg, #101713 0%, #172b22 68%, #20382d 100%);
-  border: 0;
-  box-shadow: 0 1px 8px rgb(16 23 19 / 18%);
-  min-height: 64px;
-  padding: 0 28px;
-}
-
-#branding {
-  display: flex;
-  align-items: center;
-  min-height: 64px;
-}
-
-#branding h1,
-#branding h1 a,
-#branding h1 a:link,
-#branding h1 a:visited {
+#site-name,
+#site-name a:link,
+#site-name a:visited {
   color: #fff;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-#user-tools {
-  color: #cbd6d0;
-  font-size: 13px;
-  margin-top: 22px;
-}
-
-#user-tools a,
-#user-tools a:link,
-#user-tools a:visited {
-  color: #fff;
-  border-bottom-color: rgb(255 255 255 / 35%);
-}
-
-#user-tools a:hover {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .admin-brand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   text-decoration: none;
 }
 
 .admin-brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgb(184 245 208 / 35%);
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: var(--accent);
-  color: #09150e;
-  font-size: 17px;
-  font-weight: 750;
-  box-shadow: 0 3px 12px rgb(0 0 0 / 16%);
+  color: #0b1a12;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-div.breadcrumbs {
-  background: var(--breadcrumbs-bg);
+#user-tools a:focus,
+#user-tools a:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+ol.breadcrumbs {
   border-bottom: 1px solid var(--hairline-color);
-  color: var(--breadcrumbs-fg);
-  padding: 11px 28px;
 }
 
-div.breadcrumbs a {
-  color: var(--breadcrumbs-link-fg);
-  font-weight: 550;
+ol.breadcrumbs a {
+  text-decoration: none;
 }
 
-#content {
-  padding: 26px 28px 40px;
+ol.breadcrumbs a:hover,
+ol.breadcrumbs a:focus {
+  text-decoration: underline;
 }
 
 #content h1 {
-  color: #17211c;
-  font-size: 27px;
-  font-weight: 680;
-  letter-spacing: -0.025em;
-  margin: 0 0 22px;
+  color: var(--body-loud-color);
+  font-size: 1.625rem;
+  font-weight: 600;
 }
 
-#content-main {
-  max-width: 1180px;
-}
-
-#changelist,
-#changelist-filter,
-.module,
-.inline-group {
-  border: 1px solid var(--hairline-color);
-  border-radius: 10px;
-  box-shadow: 0 2px 9px rgb(31 48 39 / 5%);
-  overflow: hidden;
-}
+/* Cards and section headings ------------------------------------------------ */
 
 .module {
   background: #fff;
-  margin-bottom: 18px;
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--mz-radius);
+  overflow: hidden; /* keeps the heading inside the rounded corners */
+  margin-bottom: 20px;
+}
+
+/* Wide inline tables scroll instead of being cut off. */
+.tabular fieldset.module {
+  overflow-x: auto;
 }
 
 .module h2,
 .module caption,
-.inline-group h2 {
-  background: #eef3f0;
+.inline-group h2,
+fieldset .fieldset-heading,
+fieldset .inline-heading,
+:not(.inline-related) .collapse summary,
+#content-related .module h2,
+#changelist-filter h2 {
+  background: var(--darkened-bg);
+  border: 0;
   border-bottom: 1px solid var(--hairline-color);
-  color: #25322b;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  color: var(--body-loud-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  margin: 0;
   padding: 12px 16px;
   text-transform: uppercase;
 }
 
-.module caption a {
-  color: #25322b;
+.module caption a.section:link,
+.module caption a.section:visited,
+#nav-sidebar .current-app .section:link,
+#nav-sidebar .current-app .section:visited {
+  color: var(--body-loud-color);
+  text-decoration: none;
 }
 
-.module table {
-  border: 0;
+.module caption a.section:hover,
+.module caption a.section:focus {
+  color: var(--link-fg);
 }
 
-.module tr {
-  border-bottom-color: #e7ece9;
+.module table th,
+.module table td {
+  padding: 10px 16px;
 }
 
-.module tr:last-child {
-  border-bottom: 0;
+.app-list .module td,
+.app-list .module th,
+#nav-sidebar .module td,
+#nav-sidebar .module th {
+  vertical-align: middle;
 }
 
-.module th,
-.module td {
-  padding: 11px 14px;
+/* Home page: recent actions */
+#content-related {
+  background: transparent;
 }
 
-.module th {
-  color: #33423a;
-  font-weight: 650;
+#content-related .module {
+  background: #fff;
 }
 
-.module tbody tr:hover,
-#result_list tbody tr:hover {
-  background: #f7faf8;
+#content-related .module h2 {
+  margin-bottom: 12px;
 }
 
-fieldset.module {
-  border: 1px solid var(--hairline-color);
+/* Side navigation ----------------------------------------------------------- */
+
+#nav-filter {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
 }
 
-.form-row {
-  border-bottom-color: #e7ece9;
-  padding: 14px 16px;
+#nav-filter:focus {
+  border-color: var(--link-fg);
+  box-shadow: var(--mz-focus-ring);
+  outline: 2px solid transparent;
 }
 
-.form-row:last-child {
-  border-bottom: 0;
+#nav-sidebar .module th,
+#nav-sidebar .module td {
+  padding: 9px 14px;
 }
 
-.form-row > div {
-  min-height: 36px;
+#nav-sidebar .module caption {
+  padding: 10px 14px;
 }
 
-.form-row label {
-  color: #344139;
-  font-weight: 650;
-}
-
-.help,
-.form-row .help {
-  color: #66736c;
-  font-size: 12px;
-  line-height: 1.45;
-}
+/* Form fields --------------------------------------------------------------- */
 
 input[type="text"],
 input[type="email"],
 input[type="url"],
 input[type="password"],
 input[type="number"],
+input[type="search"],
+input[type="tel"],
 input[type="date"],
-input[type="datetime-local"],
 input[type="time"],
+input[type="datetime-local"],
 textarea,
 select {
-  border: 1px solid #bcc9c1;
-  border-radius: 7px;
-  background: #fff;
+  background-color: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
   box-sizing: border-box;
-  color: #18211c;
-  min-height: 38px;
+  color: var(--body-fg);
+  font-size: 0.875rem;
   padding: 8px 10px;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+select:not([multiple]) {
+  height: 38px;
+  padding: 0 8px;
+}
+
+textarea {
+  line-height: 1.5;
+  resize: vertical;
 }
 
 input[type="text"]:focus,
@@ -262,198 +260,93 @@ input[type="email"]:focus,
 input[type="url"]:focus,
 input[type="password"]:focus,
 input[type="number"]:focus,
+input[type="search"]:focus,
+input[type="tel"]:focus,
 input[type="date"]:focus,
-input[type="datetime-local"]:focus,
 input[type="time"]:focus,
+input[type="datetime-local"]:focus,
 textarea:focus,
 select:focus {
-  border-color: #2d7b55;
-  box-shadow: 0 0 0 3px rgb(45 123 85 / 13%);
-  outline: none;
+  border-color: var(--link-fg);
+  box-shadow: var(--mz-focus-ring);
+  outline: 2px solid transparent;
 }
 
-textarea {
-  line-height: 1.5;
-  min-height: 76px;
-  resize: vertical;
+.errors input,
+.errors select,
+.errors textarea {
+  border-color: var(--error-fg);
 }
 
-input.vTextField,
-input.vURLField,
-input.vIntegerField,
-input.vLargeTextField {
-  max-width: 100%;
-}
+/* Change forms -------------------------------------------------------------- */
 
-.submit-row {
-  background: #fff;
-  border: 1px solid var(--hairline-color);
-  border-radius: 10px;
-  box-shadow: 0 2px 9px rgb(31 48 39 / 5%);
-  margin: 24px 0 0;
+.form-row {
+  border-bottom: 1px solid var(--hairline-color);
   padding: 14px 16px;
 }
 
-.submit-row input,
-.submit-row a,
-.button,
-input[type="submit"],
-input[type="button"],
-.button.default,
-input[type="submit"].default {
-  border: 0;
-  border-radius: 7px;
-  font-weight: 650;
-  line-height: 1.2;
-  min-height: 38px;
-  padding: 9px 15px;
+fieldset.module .form-row:last-child {
+  border-bottom: 0;
 }
 
-.submit-row input.default,
-.button.default,
-input[type="submit"].default {
-  background: var(--default-button-bg);
-  color: #fff;
+/* Label, hint and input sit close together. */
+.aligned .form-row .flex-container {
+  gap: 6px;
 }
 
-.submit-row input.default:hover,
-.button.default:hover,
-input[type="submit"].default:hover {
-  background: var(--default-button-hover-bg);
+.aligned .flex-container > label,
+.aligned .form-row legend,
+.aligned .vCheckboxLabel {
+  color: var(--body-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-.button,
-input[type="submit"]:not(.default),
-input[type="button"] {
-  background: #edf2ef;
-  color: #243229;
+.aligned .form-row legend {
+  padding: 0 0 6px;
 }
 
-.object-tools {
-  margin: 2px 0 18px;
+.help,
+.aligned div.help,
+form .aligned div.help {
+  color: var(--body-quiet-color);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  margin: 0;
+  padding: 0;
 }
 
-.object-tools a,
-.object-tools a:link,
-.object-tools a:visited,
-.object-tools li > a {
-  background: var(--object-tools-bg);
-  border: 0;
-  border-radius: 7px;
-  box-shadow: none;
-  font-weight: 650;
-  padding: 9px 14px;
+fieldset.module > .description {
+  color: var(--body-quiet-color);
+  font-size: 0.8125rem;
+  margin: 0;
+  padding: 12px 16px 0;
 }
 
-.object-tools a:hover {
-  background: var(--object-tools-hover-bg);
+/* Text inputs and text boxes share one width. */
+.aligned .form-row .vTextField,
+.aligned .form-row .vURLField,
+.aligned .form-row .vLargeTextField,
+.aligned .form-row .vXMLLargeTextField,
+.aligned .form-row input[type="email"],
+.aligned .form-row textarea {
+  max-width: var(--mz-field-width);
+  width: 100%;
 }
 
-#changelist-filter {
-  background: #fff;
+/* Two fields on one row (e.g. social media links) split that width evenly. */
+.aligned .form-row.form-multiline {
+  gap: 14px 16px;
 }
 
-#changelist-filter h2 {
-  background: #eef3f0;
-  border-bottom: 1px solid var(--hairline-color);
-  color: #25322b;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 12px 14px;
-  text-transform: uppercase;
+.aligned .form-multiline > .fieldBox {
+  flex: 1 1 15rem;
+  max-width: calc((var(--mz-field-width) - 16px) / 2);
+  min-width: 0;
 }
 
-#changelist-filter h3 {
-  color: #33423a;
-  font-size: 13px;
-  margin-top: 13px;
-}
-
-#changelist-filter li {
-  border: 0;
-  padding: 5px 14px;
-}
-
-#changelist-filter li.selected {
-  background: #e7f5ed;
-  border-left: 3px solid #12613f;
-  font-weight: 650;
-}
-
-#toolbar {
-  background: #fff;
-  border: 1px solid var(--hairline-color);
-  border-radius: 9px;
-  padding: 10px;
-  margin-bottom: 14px;
-}
-
-#changelist-search input[type="text"] {
-  min-width: 260px;
-}
-
-#result_list {
-  border: 1px solid var(--hairline-color);
-  border-radius: 9px;
-  overflow: hidden;
-}
-
-#result_list thead th {
-  background: #eef3f0;
-  color: #33423a;
-  font-weight: 700;
-  padding: 12px 14px;
-}
-
-.paginator {
-  color: #66736c;
-  margin: 14px 0;
-}
-
-.paginator a,
-.paginator span {
-  border-radius: 5px;
-  margin: 0 2px;
-  padding: 5px 8px;
-}
-
-.paginator a {
-  background: #eef3f0;
-}
-
-.app-list .module,
-.dashboard .module {
-  border-radius: 10px;
-}
-
-.dashboard #content {
-  max-width: 1180px;
-}
-
-.dashboard .module table th,
-.dashboard .module table td {
-  padding: 13px 16px;
-}
-
-.dashboard .module table th a {
-  font-weight: 650;
-}
-
-.messagelist {
-  margin: 0 0 18px;
-}
-
-.messagelist li {
-  border: 0;
-  border-radius: 8px;
-  box-shadow: none;
-  margin: 0 0 8px;
-  padding: 12px 14px;
-}
-
-.messagelist .success {
-  background: var(--message-success-bg);
-  color: var(--message-success-fg);
+.aligned .form-multiline label.inline {
+  margin-left: 0;
 }
 
 .image-preview {
@@ -461,95 +354,238 @@ input[type="button"] {
   max-width: 260px;
   max-height: 140px;
   margin: 0 0 10px;
-  padding: 5px;
+  padding: 6px;
   border: 1px solid var(--hairline-color);
-  border-radius: 8px;
+  border-radius: 6px;
   background: #fff;
   object-fit: contain;
 }
 
+/* Buttons ------------------------------------------------------------------- */
+
+.button,
+input[type="submit"],
+input[type="button"],
+.submit-row input,
+a.button {
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 10px 16px;
+}
+
+.submit-row {
+  background: #fff;
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--mz-radius);
+  padding: 12px 16px;
+}
+
+.submit-row input {
+  height: 38px;
+  line-height: 1;
+  padding: 0 20px;
+}
+
+/* Same case as every other button ("Save", not "SAVE"). */
+.submit-row input.default {
+  text-transform: none;
+}
+
+.submit-row a.deletelink,
+.submit-row a.closelink {
+  border-radius: 6px;
+}
+
+.object-tools a:link,
+.object-tools a:visited {
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  padding: 8px 14px;
+  text-transform: none;
+}
+
+/* Room for the + or arrow icon Django draws on the right. */
+.object-tools a.addlink:link,
+.object-tools a.addlink:visited,
+.object-tools a.viewsitelink:link,
+.object-tools a.viewsitelink:visited {
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+/* Change lists -------------------------------------------------------------- */
+
+/* The list and the filter panel are two cards side by side. */
+#changelist.module {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+#changelist .changelist-form-container > div,
+#changelist-filter {
+  background: #fff;
+  border: 1px solid var(--hairline-color);
+  border-radius: var(--mz-radius);
+  overflow: hidden;
+}
+
+#changelist #toolbar {
+  background: var(--darkened-bg);
+  border-bottom: 1px solid var(--hairline-color);
+  padding: 12px 16px;
+}
+
+#changelist #toolbar form input[type="text"] {
+  height: 36px;
+  padding: 0 10px;
+}
+
+#changelist #toolbar form input[type="submit"],
+#changelist .actions .button {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+  color: var(--body-fg);
+  height: 36px;
+  padding: 0 14px;
+}
+
+#changelist #toolbar form input[type="submit"]:hover,
+#changelist .actions .button:hover {
+  background: var(--darkened-bg);
+}
+
+#changelist .actions {
+  border-bottom: 1px solid var(--hairline-color);
+  padding: 10px 16px;
+}
+
+#changelist .actions select {
+  height: 36px;
+}
+
+#result_list thead th {
+  background: var(--darkened-bg);
+  color: var(--body-quiet-color);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#result_list td,
+#result_list th {
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+
+#result_list tbody tr:hover {
+  background: #f8faf9;
+}
+
+#result_list input[type="text"],
+#result_list input[type="number"],
+#result_list select:not([multiple]) {
+  height: 32px;
+  padding: 0 8px;
+}
+
+#changelist .paginator {
+  border-top: 1px solid var(--hairline-color);
+  padding: 10px 16px;
+}
+
+#changelist-filter h2 {
+  margin-bottom: 4px;
+}
+
+#changelist-filter h3 {
+  color: var(--body-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+#changelist-filter a {
+  text-decoration: none;
+}
+
+#changelist-filter a:hover,
+#changelist-filter a:focus {
+  text-decoration: underline;
+}
+
+#changelist-filter li.selected {
+  border-left-color: var(--default-button-bg);
+}
+
+#changelist-filter li.selected a {
+  font-weight: 600;
+}
+
+/* Login page ---------------------------------------------------------------- */
+
+.login #container {
+  border-radius: var(--mz-radius);
+}
+
+.login .form-row {
+  border-bottom: 0;
+}
+
+.login .form-row label {
+  color: var(--body-fg);
+  font-weight: 600;
+}
+
+.login .submit-row {
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.login .submit-row input {
+  width: 100%;
+}
+
+/* Small screens. Django sizes each field to the screen width (100vw - 30px),
+   which is wider than the inside of a card, so size fields to the card instead.
+   Paired fields stack at full width like every other field. */
+@media (max-width: 767px) {
+  .aligned .form-row > div {
+    width: auto;
+  }
+
+  .aligned .form-multiline > .fieldBox {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+/* Site settings page -------------------------------------------------------- */
+
+.model-sitesettings.change-form #content-main {
+  max-width: 52rem;
+}
+
 .settings-intro {
-  background: #eaf5ee;
-  border: 1px solid #cce5d5;
-  border-left: 4px solid #12613f;
-  border-radius: 8px;
-  color: #304238;
-  margin: 0 0 18px;
-  padding: 13px 16px;
+  background: #fff;
+  border: 1px solid var(--hairline-color);
+  border-left: 3px solid var(--default-button-bg);
+  border-radius: var(--mz-radius);
+  color: var(--body-quiet-color);
+  font-size: 0.8125rem;
+  margin: 0 0 20px;
+  padding: 12px 16px;
 }
 
 .settings-intro strong {
-  color: #173024;
+  color: var(--body-loud-color);
   display: block;
+  font-size: 0.875rem;
   margin-bottom: 2px;
-}
-
-.model-sitesettings.change-form #content-main {
-  max-width: 920px;
-}
-
-.model-sitesettings.change-form .form-row:not(.form-multiline) input.vTextField,
-.model-sitesettings.change-form .form-row:not(.form-multiline) input.vURLField,
-.model-sitesettings.change-form .form-row:not(.form-multiline) textarea {
-  width: min(100%, 44rem);
-  box-sizing: border-box;
-}
-
-.model-sitesettings.change-form .form-row {
-  background: #fff;
-}
-
-.model-sitesettings.change-form .aligned .form-row {
-  display: grid;
-  grid-template-columns: minmax(170px, 240px) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.model-sitesettings.change-form .aligned .form-row > div {
-  min-width: 0;
-}
-
-.model-sitesettings.change-form fieldset.module {
-  margin-bottom: 18px;
-}
-
-@media (max-width: 767px) {
-  #header {
-    padding: 0 16px;
-  }
-
-  #branding,
-  #branding h1 {
-    min-height: 58px;
-  }
-
-  #user-tools {
-    margin-top: 18px;
-  }
-
-  #content {
-    padding: 22px 16px 32px;
-  }
-
-  div.breadcrumbs {
-    padding: 10px 16px;
-  }
-
-  #content h1 {
-    font-size: 23px;
-  }
-
-  .model-sitesettings.change-form .aligned .form-row {
-    display: block;
-  }
-
-  .model-sitesettings.change-form .aligned .form-row > div {
-    margin-top: 7px;
-  }
-
-  #changelist-search input[type="text"] {
-    min-width: 0;
-    width: 100%;
-  }
 }
