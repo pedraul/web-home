@@ -63,6 +63,7 @@ html[data-theme="light"] {
   --mz-page-bg: #f4f7f5;
   --mz-radius: 8px;
   --mz-field-width: 40rem;
+  --mz-label-width: 13rem;
   --mz-focus-ring: 0 0 0 3px rgb(18 97 63 / 18%);
 }
 
@@ -334,19 +335,55 @@ fieldset.module > .description {
   width: 100%;
 }
 
-/* Two fields on one row (e.g. social media links) split that width evenly. */
+/* Fields grouped on one line in the admin (e.g. social media links) are shown
+   one per line, so every label lines up with the others. */
 .aligned .form-row.form-multiline {
-  gap: 14px 16px;
-}
-
-.aligned .form-multiline > .fieldBox {
-  flex: 1 1 15rem;
-  max-width: calc((var(--mz-field-width) - 16px) / 2);
-  min-width: 0;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .aligned .form-multiline label.inline {
   margin-left: 0;
+}
+
+/* Wider screens: label on the left, field on the right, hint under the field.
+   Each field's .flex-container (or the <fieldset> Django uses for file and
+   radio fields) becomes a two-column grid. Checkboxes line up with the fields. */
+@media (min-width: 768px) {
+  .aligned .form-row > .flex-container:not(.checkbox-row),
+  .aligned .form-row > fieldset {
+    display: grid;
+    grid-template-columns: var(--mz-label-width) minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+    justify-items: start;
+  }
+
+  .aligned .form-row > .flex-container:not(.checkbox-row) > *,
+  .aligned .form-row > fieldset > * {
+    grid-column: 2;
+  }
+
+  .aligned .form-row > .flex-container:not(.checkbox-row) > label,
+  .aligned .form-row > fieldset > legend {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 10px 0 0;
+  }
+
+  .aligned .form-row .flex-container > .help {
+    order: 1;
+    margin-top: 6px;
+  }
+
+  .aligned .form-row .flex-container > .errorlist {
+    margin-bottom: 6px;
+  }
+
+  .aligned .form-row > .checkbox-row {
+    padding-left: calc(var(--mz-label-width) + 24px);
+  }
 }
 
 .image-preview {
@@ -552,24 +589,19 @@ a.button {
   width: 100%;
 }
 
-/* Small screens. Django sizes each field to the screen width (100vw - 30px),
-   which is wider than the inside of a card, so size fields to the card instead.
-   Paired fields stack at full width like every other field. */
+/* Small screens: labels sit above fields. Django sizes each field to the screen
+   width (100vw - 30px), which is wider than the inside of a card, so size fields
+   to the card instead. */
 @media (max-width: 767px) {
   .aligned .form-row > div {
     width: auto;
-  }
-
-  .aligned .form-multiline > .fieldBox {
-    flex-basis: 100%;
-    max-width: none;
   }
 }
 
 /* Site settings page -------------------------------------------------------- */
 
 .model-sitesettings.change-form #content-main {
-  max-width: 52rem;
+  max-width: 62rem;
 }
 
 .settings-intro {
